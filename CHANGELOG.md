@@ -6,6 +6,18 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.7.3] - 2026-10-08
+
+### Corregido
+
+- Favoritos: al terminar de cargar la vista previa de cada tarjeta, esta crecía unos 18 px y
+  empujaba hacia abajo los botones de las tarjetas siguientes — se podía tocar el ✕ de otra
+  tarjeta (que quita el favorito al instante, sin confirmación) justo cuando uno iba a pulsar
+  "Ver tiempos →". Ahora la vista previa reserva su altura desde el principio, y además hay más
+  separación entre los botones ↑ ↓ ✕ y "Ver tiempos →" (de ~22 a ~30 px).
+
+([2f7377b])
+
 ## [1.7.2] - 2026-09-25
 
 ### Corregido
@@ -372,3 +384,4 @@ resumido aquí por tema en vez de commit por commit.
 [1f472ee]: https://github.com/rzazo24/busya/commit/1f472ee80c5352252b721dbb9ccb97bb215e04b9
 [741a233]: https://github.com/rzazo24/busya/commit/741a233c2bb1524a4d18dcab91b3b21075bfb501
 [dce8760]: https://github.com/rzazo24/busya/commit/dce876003f88b6cd21452ba1a4b3bb750f31b04f
+[2f7377b]: https://github.com/rzazo24/busya/commit/2f7377bd19e6ac0ad58da4a9fed264e6c1664738
