@@ -744,7 +744,9 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 6px;
+  /* Más aire entre ↑ ↓ ✕ de arriba y "Ver tiempos →": con solo 6px los dos quedaban a ~22px
+     de distancia, y ✕ quita el favorito al instante, sin confirmación. */
+  margin-top: 14px;
   padding-top: 6px;
   border-top: 1px dashed var(--grid);
   font-size: 12px;
@@ -792,6 +794,13 @@ main {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--grid);
+  /* Reserva la altura que ocupa la vista previa ya cargada (medida: 32px): sin esto la
+     tarjeta crecía ~18px al llegar los tiempos y empujaba hacia abajo los botones de las
+     tarjetas siguientes justo cuando uno estaba a punto de tocar "Ver tiempos →" — de ahí a
+     darle sin querer al ✕ de otra tarjeta. Vale para los tres estados (cargando, sin
+     buses/error, cargado), todos comparten esta clase base. */
+  min-height: 32px;
+  box-sizing: border-box;
 }
 
 .favorite-card__preview--empty {
