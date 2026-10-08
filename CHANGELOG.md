@@ -6,6 +6,14 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.8.0] - 2026-10-08
+
+### Añadido
+
+- Quitar un favorito (✕ en su tarjeta) ahora pide confirmación con un segundo toque: el primero
+  convierte el botón en "¿Quitar?" (en rojo, misma altura, durante 3 s) y solo el segundo lo
+  quita. Antes era inmediato y sin deshacer. ([47de544])
+
 ## [1.7.3] - 2026-10-08
 
 ### Corregido
@@ -385,3 +393,4 @@ resumido aquí por tema en vez de commit por commit.
 [741a233]: https://github.com/rzazo24/busya/commit/741a233c2bb1524a4d18dcab91b3b21075bfb501
 [dce8760]: https://github.com/rzazo24/busya/commit/dce876003f88b6cd21452ba1a4b3bb750f31b04f
 [2f7377b]: https://github.com/rzazo24/busya/commit/2f7377bd19e6ac0ad58da4a9fed264e6c1664738
+[47de544]: https://github.com/rzazo24/busya/commit/47de5444bf0af80c550374c090d4d7dad022c587
