@@ -740,6 +740,20 @@ main {
   cursor: default;
 }
 
+/* ✕ "armado" (ver renderFavoriteCard): pasa de círculo de 22px a una pastilla con texto, misma
+   altura. Selector con button delante para ganar a .help-btn:hover/:active, que si no lo
+   volverían a poner en el color de acento. */
+.favorite-card__actions button.favorite-card__remove--confirm {
+  width: auto;
+  padding: 0 8px;
+  border-radius: 11px;
+  border-color: var(--red);
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .favorite-card__meta {
   display: flex;
   justify-content: space-between;

@@ -5,6 +5,7 @@ const FAVORITES_STORAGE_KEY = 'busya:favorites';
 const FAVORITE_LINES_STORAGE_KEY = 'busya:favoriteLines';
 const MOTION_PREFERENCE_KEY = 'busya:motionPreference';
 const THEME_PREFERENCE_KEY = 'busya:themePreference';
+const CONFIRM_REMOVE_MS = 3000; // cuánto tiempo queda armado el ✕ de una tarjeta de favorito
 const CRTM_BUFFER_KEY = 'busya:crtmDelayBufferSeconds';
 const CRTM_DELAY_SAMPLES_KEY = 'busya:crtmDelaySamples';
 const CRTM_DELAY_SAMPLES_MAX = 20; // muestras recientes de sobra para una media razonable, sin crecer sin límite
@@ -1087,8 +1088,28 @@ function renderFavoriteCard(fav, index, total) {
   removeBtn.type = 'button';
   removeBtn.className = 'help-btn';
   removeBtn.innerHTML = ICON_CLOSE;
-  removeBtn.setAttribute('aria-label', `Quitar ${fav.name || fav.stopId} de favoritos`);
+  const removeLabel = `Quitar ${fav.name || fav.stopId} de favoritos`;
+  removeBtn.setAttribute('aria-label', removeLabel);
+  // Quitar un favorito es inmediato y no tiene deshacer, y el ✕ queda cerca de otros botones:
+  // el primer toque solo lo arma ("¿Quitar?", en rojo, durante CONFIRM_REMOVE_MS) y hace falta
+  // un segundo toque para quitarlo de verdad. Mantiene la altura de 22px, así que no desplaza
+  // nada. Sin diálogo nativo (confirm()), que desentona y bloquea en una PWA.
+  let confirmRemoveTimer = null;
+  const disarmRemoveBtn = () => {
+    clearTimeout(confirmRemoveTimer);
+    removeBtn.classList.remove('favorite-card__remove--confirm');
+    removeBtn.innerHTML = ICON_CLOSE;
+    removeBtn.setAttribute('aria-label', removeLabel);
+  };
   removeBtn.addEventListener('click', () => {
+    if (!removeBtn.classList.contains('favorite-card__remove--confirm')) {
+      removeBtn.classList.add('favorite-card__remove--confirm');
+      removeBtn.textContent = '¿Quitar?';
+      removeBtn.setAttribute('aria-label', `Confirmar: ${removeLabel.toLowerCase()}`);
+      confirmRemoveTimer = setTimeout(disarmRemoveBtn, CONFIRM_REMOVE_MS);
+      return;
+    }
+    clearTimeout(confirmRemoveTimer);
     removeFavorite(fav.stopId, network);
     renderFavoritesManageList();
     updateFavoriteBtn();
