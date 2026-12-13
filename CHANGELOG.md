@@ -6,6 +6,17 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.5] - 2026-12-13
+
+### Corregido
+
+- App instalada en iPhone: el panel de favoritos ya llega hasta abajo, con Exportar/Importar
+  al pie. El ajuste de la v1.9.4 no se aplicaba por un error de orden en el CSS. ([26d37b8])
+
+### Quitado
+
+- El diagnóstico temporal de medidas de pantalla del panel de Ayuda. ([26d37b8])
+
 ## [1.9.4] - 2026-12-13
 
 ### Corregido
@@ -424,6 +435,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[26d37b8]: https://github.com/rzazo24/busya/commit/26d37b856023c547611da3740fb14d3f2819552c
 [e1c18a3]: https://github.com/rzazo24/busya/commit/e1c18a3d073792838caf5c77bf95947fac8246a4
 [4a95e5a]: https://github.com/rzazo24/busya/commit/4a95e5a5773de66628f852cca22a7e28179040a9
 [3cadda5]: https://github.com/rzazo24/busya/commit/3cadda5536a605469f790660df49569c5ef55408
