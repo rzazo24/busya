@@ -786,6 +786,45 @@ async function checkApiStatus() {
   renderApiStatusResults(apiStatusListEl, await Promise.all(API_STATUS_CHECKS.map(measureApiLatency)));
 }
 
+// --- Diagnóstico temporal (solo app instalada): medidas del panel de favoritos ---
+
+function measureLayout() {
+  const probe = (styles) => {
+    const el = document.createElement('div');
+    Object.assign(el.style, { position: 'fixed', top: '0', left: '0', width: '1px', visibility: 'hidden', pointerEvents: 'none' }, styles);
+    document.body.appendChild(el);
+    const rect = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const result = { h: Math.round(rect.height), pt: Math.round(parseFloat(cs.paddingTop)), pb: Math.round(parseFloat(cs.paddingBottom)) };
+    el.remove(); // después de leer: el estilo calculado de un nodo fuera del DOM viene vacío
+    return result;
+  };
+  const unit = (u) => probe({ height: `100${u}` }).h;
+  const safe = probe({ height: '0', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' });
+  const box = (sel) => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    return `${Math.round(r.top)}-${Math.round(r.bottom)}`;
+  };
+  const overlayStyle = getComputedStyle($('favorites-overlay'));
+  return `pantalla ${screen.height} · innerHeight ${innerHeight} · visual ${Math.round(visualViewport?.height ?? 0)}` +
+    ` (desde ${Math.round(visualViewport?.offsetTop ?? 0)}) · html ${document.documentElement.clientHeight}` +
+    ` · vh ${unit('vh')} · dvh ${unit('dvh')} · svh ${unit('svh')} · lvh ${unit('lvh')} · inset0 ${probe({ bottom: '0' }).h}` +
+    ` · seguras ${safe.pt}/${safe.pb} · overlay ${box('#favorites-overlay')} (relleno ${parseFloat(overlayStyle.paddingTop)}/${parseFloat(overlayStyle.paddingBottom)})` +
+    ` · panel ${box('.favorites-modal')} · botones ${box('.favorites-io')} · scrollY ${Math.round(scrollY)}`;
+}
+
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  const layoutDebugEl = document.createElement('p');
+  layoutDebugEl.className = 'api-status-hint layout-debug';
+  document.querySelector('.favorites-modal').appendChild(layoutDebugEl);
+  $('favorites-open').addEventListener('click', () => {
+    // Tras pintar el panel abierto, no antes.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      layoutDebugEl.textContent = `Diagnóstico (temporal): ${measureLayout()}`;
+    }));
+  });
+}
+
 // --- Arranque ---
 
 // Un enlace con ?stop= manda sobre todo; si no, la favorita más cercana; si no se puede
