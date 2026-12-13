@@ -6,6 +6,13 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.10.4] - 2026-12-13
+
+### Quitado
+
+- El diagnóstico temporal de medidas del panel de favoritos: el arreglo de la v1.10.3 está
+  confirmado en el iPhone. ([dfa8540])
+
 ## [1.10.3] - 2026-12-13
 
 ### Corregido
@@ -493,6 +500,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[dfa8540]: https://github.com/rzazo24/busya/commit/dfa85402b145cf9a5efa242b61021d76dfee2950
 [93c374d]: https://github.com/rzazo24/busya/commit/93c374d8412990bee2ccf80b15b097c572c8388c
 [6a38b56]: https://github.com/rzazo24/busya/commit/6a38b560e391356e47c176d2d985f7c80fd0d93d
 [6b48d4b]: https://github.com/rzazo24/busya/commit/6b48d4bfe8b71ddb8ff1989a1442ff835c419aec
