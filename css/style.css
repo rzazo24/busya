@@ -691,13 +691,6 @@ main {
 
 /* Exportar/importar favoritos como JSON: fuera de la lista con scroll, siempre visible al
    pie del panel — mismo hueco que .api-status-recheck ocupa en su propio panel. */
-/* Diagnóstico temporal de medidas (solo app instalada). */
-.layout-debug {
-  flex-shrink: 0;
-  margin: 0;
-  font-size: 10px;
-}
-
 .favorites-io {
   display: flex;
   gap: 8px;
