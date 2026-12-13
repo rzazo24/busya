@@ -6,8 +6,8 @@
 // principales de la app funcionan: monta el sitio estático + los handlers reales de
 // api/*.js directamente (misma forma que Vercel: handler(req, res)), sin necesitar el CLI
 // de Vercel ni credenciales para levantarlo. CRTM y nearby-stops son APIs públicas, así que
-// se prueban contra el servicio real, no contra datos inventados — la lección de esta sesión
-// es que un mock puede no coincidir con cómo se comporta la API real de verdad.
+// se prueban contra el servicio real, no contra datos inventados: un mock puede no coincidir
+// con cómo se comporta la API real.
 //
 // EMT sí necesita credenciales (EMT_CLIENT_ID/EMT_PASSKEY, de .env.local o del entorno); sin
 // ellas, las comprobaciones que dependen de EMT se omiten en vez de fingir una respuesta.
@@ -26,11 +26,12 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// Paradas reales usadas a lo largo de esta sesión para verificar la app contra las APIs de
-// verdad — no inventadas: 07288 (Av. Juan Gris-Miguel Hernández) tiene varias líneas de CRTM
-// a la vez, útil para probar orden/favoritos de línea; 3351 es una parada real de EMT que en
-// su momento sacó a la luz el caso "No estimations found" (ver CLAUDE.md).
-const CRTM_STOP_ID = '07288';
+// Paradas reales, no inventadas. 06002 (Intercambiador de Moncloa) tiene muchas líneas de
+// CRTM casi a cualquier hora, útil para probar orden/favoritos de línea; paradas más
+// pequeñas (p. ej. 07288) se quedan sin ninguna llegada los domingos y hacían fallar las
+// comprobaciones que necesitan al menos una. SMOKE_CRTM_STOP permite probar con otra.
+// 3351 es una parada real de EMT que a veces no tiene estimaciones ("No estimations found").
+const CRTM_STOP_ID = process.env.SMOKE_CRTM_STOP || '06002';
 const EMT_STOP_ID = '3351';
 const NEARBY_COORDS = { latitude: 40.4657, longitude: -3.6892 }; // Plaza de Castilla
 
@@ -252,9 +253,8 @@ process.exitCode = failed.length > 0 ? 1 : 0;
 
 // --- helpers ---
 
-// La API real de CRTM tiene una latencia irregular ya conocida (ver api/crtm-arrives.js) —
-// probado en esta misma sesión que puede tardar varios segundos de más incluso varias veces
-// seguidas. 2 reintentos (3 intentos en total, con una pequeña pausa entre cada uno para no
+// La API real de CRTM tiene una latencia irregular ya conocida (ver api/crtm-arrives.js):
+// puede tardar varios segundos de más incluso varias veces seguidas. 2 reintentos (3 intentos en total, con una pequeña pausa entre cada uno para no
 // insistir justo cuando está más cargada) absorben eso sin dejar de detectar un fallo
 // persistente de verdad.
 async function check(name, fn, { retries = 2 } = {}) {
