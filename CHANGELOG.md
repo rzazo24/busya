@@ -6,6 +6,14 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.1] - 2026-12-13
+
+### Corregido
+
+- El panel de favoritos ahora puede llegar hasta el borde inferior de la pantalla (respetando
+  la zona segura del iPhone): con muchas tarjetas, Exportar/Importar quedan al pie en vez de
+  dejar un hueco grande debajo. ([95d0d4a])
+
 ## [1.9.0] - 2026-12-13
 
 ### Añadido
@@ -388,6 +396,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[95d0d4a]: https://github.com/rzazo24/busya/commit/95d0d4a647c9e8c44ee140796398ca69eb9947c6
 [4834a21]: https://github.com/rzazo24/busya/commit/4834a217de8db85029538a3c08dfd387b7627da4
 [0ff247d]: https://github.com/rzazo24/busya/commit/0ff247dbf027d0ab3ddd3ced62e16e28cd848f94
 [bf21ce5]: https://github.com/rzazo24/busya/commit/bf21ce5d4a37dcd9a6f458ade46bcdf3a73f0694
