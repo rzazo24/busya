@@ -15,6 +15,7 @@ const SHELL_FILES = [
   '/js/favorites.js',
   '/js/ui.js',
   '/js/pwa.js',
+  '/js/analytics.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icons/icon-192.png',

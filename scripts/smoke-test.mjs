@@ -45,6 +45,9 @@ const MIME = {
 };
 
 loadEnvLocal();
+// Las mismas cabeceras que Vercel aplica en producción (CSP incluida), para que una CSP
+// demasiado estricta rompa también aquí y no solo tras desplegar.
+const VERCEL_HEADERS = loadVercelHeaders();
 const hasEmtCreds = Boolean(process.env.EMT_CLIENT_ID && process.env.EMT_PASSKEY);
 
 const { default: crtmArrivesHandler } = await import(path.join(ROOT, 'api/crtm-arrives.js'));
@@ -204,6 +207,45 @@ try {
     })
   );
 
+  await check('la CSP de vercel.json no bloquea nada en los caminos principales', () =>
+    withPage(async (page, context) => {
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation(NEARBY_COORDS);
+      await page.addInitScript(() => {
+        window.__cspViolations = [];
+        document.addEventListener('securitypolicyviolation', (e) =>
+          window.__cspViolations.push(`${e.violatedDirective} → ${e.blockedURI || '(en línea)'}`)
+        );
+      });
+      const response = await page.goto(baseUrl);
+      if (!response.headers()['content-security-policy']) throw new Error('la respuesta no lleva la CSP de vercel.json');
+
+      await page.click('.network-toggle__btn[data-network="crtm"]');
+      await page.fill('#stop-id', CRTM_STOP_ID);
+      await page.click('button[type="submit"]');
+      await page.waitForSelector('.arrival-item, .arrivals-list__empty', { timeout: 15_000 });
+      await page.click('#favorite-btn');
+      await page.click('#favorites-open');
+      await page.waitForSelector('.favorite-card');
+      await page.click('#favorites-close');
+      await page.click('#help-open');
+      await page.click('#help-close');
+      await page.click('#nearby-btn');
+      await page.waitForSelector('.nearby-stop, #status.status--error', { timeout: 15_000 });
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, { timeout: 10_000 });
+
+      // Google Fonts está permitida: la fuente tiene que haber cargado de verdad.
+      // (document.fonts.check() no sirve: da true si la fuente ni siquiera está declarada.)
+      const fontLoaded = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'IBM Plex Mono' && f.status === 'loaded');
+      });
+      if (!fontLoaded) throw new Error('la fuente de Google Fonts no ha cargado');
+      const violations = await page.evaluate(() => window.__cspViolations);
+      if (violations.length) throw new Error(`violaciones de CSP: ${violations.join(' | ')}`);
+    })
+  );
+
   await check('el service worker se registra', () =>
     withPage(async (page) => {
       await page.goto(baseUrl);
@@ -303,6 +345,20 @@ function loadEnvLocal() {
   }
 }
 
+function loadVercelHeaders() {
+  const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  return (config.headers ?? []).map((rule) => ({
+    // Las rutas de vercel.json usadas aquí ("/(.*)") son también expresiones regulares válidas.
+    pattern: new RegExp(`^${rule.source}$`),
+    headers: Object.fromEntries(rule.headers.map(({ key, value }) => [key, value])),
+  }));
+}
+
+function headersFor(pathname) {
+  const pathOnly = pathname.split('?')[0];
+  return Object.assign({}, ...VERCEL_HEADERS.filter((r) => r.pattern.test(pathOnly)).map((r) => r.headers));
+}
+
 function makeVercelRes(res) {
   return {
     _status: 200,
@@ -312,7 +368,7 @@ function makeVercelRes(res) {
     },
     setHeader() {},
     json(body) {
-      res.writeHead(this._status, { 'Content-Type': 'application/json' });
+      res.writeHead(this._status, { 'Content-Type': 'application/json', ...headersFor(res.req.url) });
       res.end(JSON.stringify(body));
     },
   };
@@ -349,7 +405,7 @@ function startServer() {
           res.writeHead(404);
           return res.end('Not found');
         }
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', ...headersFor(url.pathname) });
         res.end(data);
       });
     });

@@ -81,22 +81,21 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Los paneles (ayuda/favoritos/estado de las APIs) mueven el foco al ✕ al abrirse — hace
-   falta para que Tab funcione bien de entrada con teclado (ver trapFocusInPanel en
-   js/app.js) — pero esa misma llamada a .focus() puede hacer que el navegador pinte también
-   su anillo de foco azul por defecto aunque el panel se haya abierto con un toque, no con
-   teclado. Se probó primero con :focus-visible nativo, pero su heurística ("¿esto parece
-   teclado?") no es igual de fiable en todos los motores — confirmado en iOS que el anillo se
-   seguía viendo tras un simple toque, aunque en Chromium de escritorio sí lo distinguía bien.
-   Se controla a mano en su lugar con la clase "user-is-tabbing" (ver js/app.js): solo se
-   añade al <body> tras un Tab real y se quita con cualquier puntero (ratón o toque). */
+/* Anillo de foco solo cuando el navegador cree que se usa el teclado (:focus-visible). Los
+   paneles enfocan el propio diálogo al abrirse, no un botón, para que un toque en iOS no
+   pinte el anillo (ver createOverlay en js/ui.js). */
 button:focus {
   outline: none;
 }
 
-body.user-is-tabbing button:focus {
+button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* El propio diálogo recibe el foco al abrirse (ver createOverlay en js/ui.js); no lleva anillo. */
+[role="dialog"]:focus {
+  outline: none;
 }
 
 html, body {

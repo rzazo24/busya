@@ -201,6 +201,14 @@ function trapFocusInPanel(event, panel) {
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
 
+  // Con el foco en el propio diálogo, Shift+Tab saldría del panel.
+  if (document.activeElement === panel || !panel.contains(document.activeElement)) {
+    if (event.shiftKey) {
+      event.preventDefault();
+      last.focus();
+    }
+    return;
+  }
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
     last.focus();
@@ -210,9 +218,12 @@ function trapFocusInPanel(event, panel) {
   }
 }
 
-// Registra un overlay: abrir guarda el foco anterior, bloquea el scroll y enfoca el ✕;
-// cerrar (✕, Escape, clic en el fondo) devuelve el foco a donde estaba.
+// Registra un overlay: abrir guarda el foco anterior, bloquea el scroll y enfoca el propio
+// diálogo; cerrar (✕, Escape, clic en el fondo) devuelve el foco a donde estaba.
+// Se enfoca el diálogo y no el ✕: en iOS un .focus() por script tras un toque pinta el
+// anillo de :focus-visible, y el diálogo no lleva anillo. Con teclado, Tab lleva al ✕.
 export function createOverlay({ overlay, panel, closeBtn, onOpen }) {
+  panel.tabIndex = -1;
   const entry = {
     panel,
     isOpen: () => !overlay.hidden,
@@ -221,7 +232,7 @@ export function createOverlay({ overlay, panel, closeBtn, onOpen }) {
       lastFocusedBeforeOverlay = document.activeElement;
       overlay.hidden = false;
       lockBodyScroll();
-      closeBtn.focus();
+      panel.focus({ preventScroll: true });
     },
     close() {
       if (overlay.hidden) return;
@@ -247,15 +258,10 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Tab') {
-    document.body.classList.add('user-is-tabbing');
     const open = overlays.find((o) => o.isOpen());
     if (open) trapFocusInPanel(event, open.panel);
   }
 });
-
-// El anillo de foco solo aparece tras un Tab real; cualquier puntero lo quita.
-document.addEventListener('mousedown', () => document.body.classList.remove('user-is-tabbing'));
-document.addEventListener('touchstart', () => document.body.classList.remove('user-is-tabbing'), { passive: true });
 
 // --- Preferencias de aspecto (tema y animaciones) ---
 
