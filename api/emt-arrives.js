@@ -6,7 +6,7 @@
 //   { stopName, arrivals: [{ line, destination, estimateArrive, distanceMeters }] }
 // más `realtimeUnavailable: true` cuando EMT responde con el código 80 (ver más abajo).
 
-import { getValidToken, login } from '../lib/emt-client.js';
+import { getValidToken, login, emtFetch, isTimeoutError, EMT_TIMEOUT_MESSAGE } from '../lib/emt-client.js';
 
 const ARRIVES_URL_BASE = 'https://openapi.emtmadrid.es/v2/transport/busemtmad/stops';
 
@@ -28,7 +28,7 @@ function buildArrivesBody() {
 }
 
 function fetchArrives(stopId, token) {
-  return fetch(`${ARRIVES_URL_BASE}/${stopId}/arrives/`, {
+  return emtFetch(`${ARRIVES_URL_BASE}/${stopId}/arrives/`, {
     method: 'POST',
     headers: {
       accessToken: token,
@@ -115,6 +115,7 @@ export default async function handler(req, res) {
     return res.status(200).json(body);
   } catch (err) {
     console.error('Error en emt-arrives:', err.message);
+    if (isTimeoutError(err)) return res.status(504).json({ error: EMT_TIMEOUT_MESSAGE });
     return res.status(502).json({ error: 'No se pudo obtener información de EMT', detail: err.message });
   }
 }
