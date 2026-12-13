@@ -595,12 +595,7 @@ main {
 
 .help-overlay {
   position: fixed;
-  /* Altura explícita en vez de inset: 0. En la app instalada en iOS (barra de estado
-     translúcida), un fixed con inset: 0 se queda más corto que la pantalla y el panel
-     aparece descentrado hacia arriba, con un hueco grande debajo. */
-  inset: 0 0 auto 0;
-  height: 100vh;
-  height: 100dvh;
+  inset: 0;
   z-index: 1000;
   align-items: center;
   justify-content: center;
@@ -610,20 +605,6 @@ main {
      texto de detrás (el nombre de la parada bajo el panel) de forma bastante más visible que
      en el oscuro original, donde apenas se notaba incluso con menos opacidad. */
   background: var(--bg);
-}
-
-/* En la app instalada en iOS, dvh/svh/vh y un fixed con inset: 0 se quedan cortos frente a
-   la pantalla real; solo 100lvh llega al borde (lo mismo que ya pasaba con el min-height del
-   body). Solo en standalone: en el navegador, lvh es más alto que la parte visible cuando la
-   barra está desplegada. */
-@media (display-mode: standalone) {
-  .help-overlay {
-    height: 100lvh;
-  }
-
-  .favorites-modal {
-    max-height: calc(100lvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
-  }
 }
 
 /* [hidden] y .help-overlay{display:flex} tienen la misma especificidad; sin este :not(),
@@ -663,6 +644,21 @@ main {
   flex-direction: column;
   gap: 14px;
   padding: 2px 2px 4px;
+}
+
+/* En la app instalada en iOS, dvh vale lo mismo que svh (797 en vez de 844 en un iPhone de
+   844 pt) justo después de abrirla, y solo más tarde pasa a la altura real; lvh es siempre la
+   altura real (igual que con el min-height del body). Solo en standalone: en el navegador, lvh
+   es más alto que la parte visible con la barra desplegada. Tiene que ir DESPUÉS de las reglas
+   base de .help-overlay y .favorites-modal: una media query no suma especificidad. */
+@media (display-mode: standalone) {
+  .help-overlay {
+    height: 100lvh;
+  }
+
+  .favorites-modal {
+    max-height: calc(100lvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
+  }
 }
 
 /* flex-shrink: 0 para que la cabecera (con el botón de cerrar) se quede fija y no

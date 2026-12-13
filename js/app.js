@@ -679,36 +679,6 @@ async function checkApiStatus() {
   renderApiStatusResults(apiStatusListEl, await Promise.all(API_STATUS_CHECKS.map(measureApiLatency)));
 }
 
-// --- TEMPORAL: diagnóstico de alturas en la app instalada (iOS) ---
-// Mide con elementos de prueba cuánto valen de verdad las unidades de viewport, un fixed con
-// inset: 0 y las zonas seguras. Quitar cuando se resuelva la altura de los paneles.
-function measureLayout() {
-  const probe = (styles) => {
-    const el = document.createElement('div');
-    Object.assign(el.style, { position: 'fixed', top: '0', left: '0', width: '1px', visibility: 'hidden', pointerEvents: 'none' }, styles);
-    document.body.appendChild(el);
-    const rect = el.getBoundingClientRect();
-    const cs = getComputedStyle(el);
-    const result = { h: Math.round(rect.height), pt: Math.round(parseFloat(cs.paddingTop)), pb: Math.round(parseFloat(cs.paddingBottom)) };
-    el.remove(); // después de leer: el estilo calculado de un nodo fuera del DOM viene vacío
-    return result;
-  };
-  const unit = (u) => probe({ height: `100${u}` }).h;
-  const inset = probe({ bottom: '0' }).h;
-  const safe = probe({ height: '0', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' });
-  return `pantalla ${screen.height} · innerHeight ${innerHeight} · visual ${Math.round(visualViewport?.height ?? 0)} · ` +
-    `vh ${unit('vh')} · dvh ${unit('dvh')} · svh ${unit('svh')} · lvh ${unit('lvh')} · inset0 ${inset} · ` +
-    `seguras ${safe.pt}/${safe.pb}`;
-}
-
-if (window.matchMedia('(display-mode: standalone)').matches) {
-  const layoutDebugEl = $('layout-debug');
-  layoutDebugEl.hidden = false;
-  $('help-open').addEventListener('click', () => {
-    layoutDebugEl.textContent = `Diagnóstico (temporal): ${measureLayout()}`;
-  });
-}
-
 // --- Arranque ---
 
 // Un enlace con ?stop= manda sobre la última parada consultada en este navegador.
