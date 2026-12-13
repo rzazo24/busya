@@ -6,6 +6,14 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.3] - 2026-12-13
+
+### Corregido
+
+- En la app instalada en iPhone, los paneles (favoritos, ayuda, estado de las APIs) no llegaban
+  hasta el borde inferior de la pantalla: aparecían desplazados hacia arriba, con un hueco grande
+  bajo Exportar/Importar. Ahora el fondo del panel ocupa toda la pantalla. ([4a95e5a])
+
 ## [1.9.2] - 2026-12-13
 
 ### Corregido
@@ -404,6 +412,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[4a95e5a]: https://github.com/rzazo24/busya/commit/4a95e5a5773de66628f852cca22a7e28179040a9
 [3cadda5]: https://github.com/rzazo24/busya/commit/3cadda5536a605469f790660df49569c5ef55408
 [95d0d4a]: https://github.com/rzazo24/busya/commit/95d0d4a647c9e8c44ee140796398ca69eb9947c6
 [4834a21]: https://github.com/rzazo24/busya/commit/4834a217de8db85029538a3c08dfd387b7627da4
