@@ -5,7 +5,7 @@
 // CACHE_NAME va a juego con "version" de package.json y la del pie de index.html: subirla
 // cambia los bytes de este archivo, que es lo único que hace que el navegador detecte una
 // versión nueva y salga el aviso "Recargar" (js/pwa.js).
-const CACHE_NAME = 'busya-v1.9.3';
+const CACHE_NAME = 'busya-v1.9.4';
 const SHELL_FILES = [
   '/',
   '/index.html',

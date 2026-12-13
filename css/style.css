@@ -612,6 +612,20 @@ main {
   background: var(--bg);
 }
 
+/* En la app instalada en iOS, dvh/svh/vh y un fixed con inset: 0 se quedan cortos frente a
+   la pantalla real; solo 100lvh llega al borde (lo mismo que ya pasaba con el min-height del
+   body). Solo en standalone: en el navegador, lvh es más alto que la parte visible cuando la
+   barra está desplegada. */
+@media (display-mode: standalone) {
+  .help-overlay {
+    height: 100lvh;
+  }
+
+  .favorites-modal {
+    max-height: calc(100lvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
+  }
+}
+
 /* [hidden] y .help-overlay{display:flex} tienen la misma especificidad; sin este :not(),
    la regla de abajo gana por venir después en la cascada y el overlay bloquea clics en
    toda la página incluso con el atributo hidden puesto. */
