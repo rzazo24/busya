@@ -6,6 +6,13 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.10.1] - 2026-12-13
+
+### Corregido
+
+- App instalada en iPhone: los botones Exportar/Importar del panel de favoritos ya no salen
+  cortados si se abre el panel justo después de lanzar la app. ([6b48d4b])
+
 ## [1.10.0] - 2026-12-13
 
 ### Añadido
@@ -470,6 +477,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[6b48d4b]: https://github.com/rzazo24/busya/commit/6b48d4bfe8b71ddb8ff1989a1442ff835c419aec
 [b20fd0a]: https://github.com/rzazo24/busya/commit/b20fd0a23689a28775fd2bbac6766743d5367b72
 [d13f1c6]: https://github.com/rzazo24/busya/commit/d13f1c604412963e62b0ac456e70e7361281098f
 [3b4707d]: https://github.com/rzazo24/busya/commit/3b4707d81a763d217700e0c8f8eefddfab368586
