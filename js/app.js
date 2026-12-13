@@ -194,9 +194,7 @@ crtmBufferSelect.value = String(getCrtmDelayBufferSeconds());
 
 crtmBufferSelect.addEventListener('change', () => {
   localStorage.setItem(CRTM_BUFFER_KEY, crtmBufferSelect.value);
-  // Si hay una parada de CRTM ya en pantalla, refrescar ya para que el ajuste se note al
-  // momento en vez de esperar al próximo refresco automático de 30s.
-  if (currentStopId && currentNetwork === 'crtm') fetchArrivals(currentStopId, currentNetwork);
+  rerenderCrtmArrivals();
   updateCrtmBufferSuggestion(); // por si el valor elegido a mano ya coincide con lo sugerido
 });
 
@@ -267,9 +265,16 @@ crtmBufferSuggestionApplyBtn.addEventListener('click', () => {
   crtmBufferSelect.value = String(suggested);
   localStorage.setItem(CRTM_BUFFER_KEY, String(suggested));
   crtmBufferSuggestionEl.hidden = true;
-  if (currentStopId && currentNetwork === 'crtm') fetchArrivals(currentStopId, currentNetwork);
+  rerenderCrtmArrivals();
 });
 
+// El ajuste solo cambia lo que se muestra, así que basta con repintar lo que ya hay en
+// pantalla, sin volver a pedir los tiempos.
+function rerenderCrtmArrivals() {
+  if (!resultsEl.hidden && renderedNetwork === 'crtm') renderArrivalsList(lastArrivals, 'crtm');
+}
+
+// estimateArriveSeconds es la predicción original de CRTM, sin el ajuste (ver displayEta).
 function armCrtmConfirmation(line, destination, estimateArriveSeconds) {
   pendingCrtmConfirmation = { line, destination, predictedAt: Date.now() + estimateArriveSeconds * 1000 };
   const predictedTimeLabel = formatTime(new Date(pendingCrtmConfirmation.predictedAt));
@@ -1183,7 +1188,7 @@ async function loadFavoriteCardPreview(stopId, network, previewEl) {
 
     if (!res.ok) throw new Error(payload.error || `Error ${res.status}`);
 
-    const normalized = normalizeArrivals(payload, network);
+    const normalized = normalizeArrivals(payload);
     if (normalized.arrivals.length === 0) {
       renderFavoriteCardPreviewEmpty(previewEl);
       return;
@@ -1218,8 +1223,9 @@ function renderFavoriteCardPreviewItems(previewEl, arrivals, network) {
     line.textContent = arrival.line;
 
     const eta = document.createElement('span');
-    eta.className = `favorite-card__preview-eta ${etaClass(arrival.estimateArrive)}`;
-    eta.textContent = formatEta(arrival.estimateArrive);
+    const seconds = displayEta(arrival, network);
+    eta.className = `favorite-card__preview-eta ${etaClass(seconds)}`;
+    eta.textContent = formatEta(seconds);
 
     item.append(line, eta);
     previewEl.appendChild(item);
@@ -1298,7 +1304,7 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
       throw new Error('Parada no disponible actualmente o inexistente');
     }
 
-    renderArrivals(normalizeArrivals(payload, network), network);
+    renderArrivals(normalizeArrivals(payload), network);
     consecutiveFailures = 0;
   } catch (err) {
     if (controller.signal.aborted) return;
@@ -1349,20 +1355,22 @@ function showOfflineNotice() {
 }
 
 // Las dos APIs ya devuelven la misma forma { stopName, arrivals: [{ line, destination,
-// estimateArrive, distanceMeters? }] } desde el servidor. Lo único que se aplica aquí es el
-// ajuste de CRTM, en el único sitio por el que pasan todas sus llegadas.
-function normalizeArrivals(payload, network) {
-  const arrivals = Array.isArray(payload.arrivals) ? payload.arrivals : [];
-  if (network !== 'crtm') return { stopName: payload.stopName || null, arrivals };
-  const bufferSeconds = getCrtmDelayBufferSeconds();
+// estimateArrive, distanceMeters? }] } desde el servidor. estimateArrive se guarda siempre
+// tal cual lo predice la API: el ajuste de CRTM solo se aplica al mostrarlo (displayEta).
+function normalizeArrivals(payload) {
   return {
     stopName: payload.stopName || null,
-    arrivals: arrivals.map((arrival) =>
-      Number.isFinite(arrival.estimateArrive)
-        ? { ...arrival, estimateArrive: arrival.estimateArrive + bufferSeconds }
-        : arrival
-    ),
+    arrivals: Array.isArray(payload.arrivals) ? payload.arrivals : [],
   };
+}
+
+// Segundos que se muestran: la predicción original más el ajuste de CRTM, si lo hay. El
+// cronómetro mide siempre contra la predicción original; si midiera contra la ajustada, cada
+// sugerencia aplicada cambiaría las muestras siguientes (bucle de retroalimentación).
+function displayEta(arrival, network) {
+  const seconds = arrival.estimateArrive;
+  if (network !== 'crtm' || !Number.isFinite(seconds)) return seconds;
+  return seconds + getCrtmDelayBufferSeconds();
 }
 
 // Orden cronológico con las llegadas sin estimación (null) siempre al final.
@@ -1504,8 +1512,9 @@ function renderArrivalItem(arrival, network, isNearestOfLine) {
   // construye a partir de llegadas con hasReliableEta.
   const isTimeable = network === 'crtm' && isNearestOfLine;
   const eta = document.createElement(isTimeable ? 'button' : 'span');
-  eta.className = `arrival-item__eta ${etaClass(arrival.estimateArrive)}`;
-  eta.textContent = formatEta(arrival.estimateArrive);
+  const shownSeconds = displayEta(arrival, network);
+  eta.className = `arrival-item__eta ${etaClass(shownSeconds)}`;
+  eta.textContent = formatEta(shownSeconds);
   if (isTimeable) {
     eta.type = 'button';
     eta.classList.add('arrival-item__eta--timeable');
