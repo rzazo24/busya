@@ -74,7 +74,8 @@ endpoint de geolocalización propio de EMT, que no lo expone en su API pública.
 
 La URL siempre refleja la parada que se está viendo (`?stop=72&network=emt`), así que se
 puede compartir o guardar como marcador y abrirla directamente en esa parada. Un enlace con
-`?stop=` manda por delante de la última parada consultada en ese navegador.
+`?stop=` manda por delante de todo lo demás al abrir la app (ver "Favorita más cercana al
+abrir").
 
 El botón de compartir junto al ♡ (icono de caja con flecha hacia arriba) abre el diálogo nativo para
 compartir (WhatsApp, Mensajes…) en los navegadores con Web Share API; en el resto, copia el
@@ -167,6 +168,16 @@ la integración por `<script>` para sitios sin framework — no necesita instala
 paquete. Hace falta activarlo también en el dashboard del proyecto en Vercel (Analytics →
 Enable) para que empiece a recoger datos.
 
+## Favorita más cercana al abrir
+
+Al abrir la app sin un enlace a una parada, si hay favoritos, se carga el que esté más cerca
+de la ubicación actual. Las coordenadas de cada favorito se piden una sola vez a
+`/api/stop-location` (el `GetStops.php` de CRTM, que también indexa EMT con el prefijo `6_`) y
+se guardan en el propio favorito, así que las siguientes aperturas solo esperan a la
+ubicación (se acepta una de hace hasta 5 minutos). Si no hay permiso de ubicación, tarda más de
+8 s o ningún favorito tiene coordenadas, se abre la última parada consultada, como antes. Si el
+usuario busca otra parada, cambia de red o empieza a escribir mientras tanto, gana lo suyo.
+
 ## Estructura
 
 ```
@@ -175,7 +186,8 @@ busya/
 │   ├── emt-arrives.js       # GET /api/emt-arrives?stopId= — tiempos de paso EMT en tiempo real
 │   ├── emt-stop-detail.js   # GET /api/emt-stop-detail?stopId= — horario/frecuencia por línea (EMT)
 │   ├── crtm-arrives.js      # GET /api/crtm-arrives?stopId= — tiempos de paso interurbanos (CRTM)
-│   └── nearby-stops.js      # GET /api/nearby-stops?lat=&lon= — paradas EMT+CRTM cercanas a una coordenada
+│   ├── nearby-stops.js      # GET /api/nearby-stops?lat=&lon= — paradas EMT+CRTM cercanas a una coordenada
+│   └── stop-location.js     # GET /api/stop-location?stopId=&network= — coordenadas de una parada
 ├── lib/
 │   ├── emt-client.js        # Login + caché de accessToken, compartido por las dos funciones de EMT
 │   └── geo.js                # Distancia entre coordenadas GPS, usada por nearby-stops.js

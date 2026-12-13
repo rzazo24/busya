@@ -73,6 +73,20 @@ export function fillFavoriteNameIfMissing(stopId, network, name) {
   saveFavorites(favorites);
 }
 
+// Coordenadas de la parada, para elegir la favorita más cercana al abrir la app. Se piden
+// una sola vez por favorito: una parada no se mueve.
+export function setFavoriteCoords(stopId, network, coords) {
+  const favorites = getFavorites();
+  const fav = favorites.find((f) => isSameStop(f, stopId, network));
+  if (!fav) return;
+  fav.coords = coords;
+  saveFavorites(favorites);
+}
+
+export function hasValidCoords(fav) {
+  return Number.isFinite(fav?.coords?.latitude) && Number.isFinite(fav?.coords?.longitude);
+}
+
 export function moveFavorite(index, direction) {
   const favorites = getFavorites();
   const target = index + direction;
@@ -131,7 +145,9 @@ function mergeUnique(existing, incoming, sanitize, isSame) {
 
 function sanitizeFavorite(raw) {
   if (!raw || typeof raw.stopId !== 'string') return null;
-  return { stopId: raw.stopId, network: normalizeNetwork(raw.network), name: typeof raw.name === 'string' ? raw.name : null };
+  const fav = { stopId: raw.stopId, network: normalizeNetwork(raw.network), name: typeof raw.name === 'string' ? raw.name : null };
+  if (hasValidCoords(raw)) fav.coords = { latitude: raw.coords.latitude, longitude: raw.coords.longitude };
+  return fav;
 }
 
 function sanitizeFavoriteLine(raw) {

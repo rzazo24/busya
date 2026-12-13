@@ -52,6 +52,7 @@ const hasEmtCreds = Boolean(process.env.EMT_CLIENT_ID && process.env.EMT_PASSKEY
 
 const { default: crtmArrivesHandler } = await import(path.join(ROOT, 'api/crtm-arrives.js'));
 const { default: nearbyStopsHandler } = await import(path.join(ROOT, 'api/nearby-stops.js'));
+const { default: stopLocationHandler } = await import(path.join(ROOT, 'api/stop-location.js'));
 const emtHandlers = hasEmtCreds
   ? {
       arrives: (await import(path.join(ROOT, 'api/emt-arrives.js'))).default,
@@ -190,6 +191,43 @@ try {
       if ((await page.locator('.nearby-stop').count()) === 0) throw new Error('no se encontró ninguna parada cercana');
     })
   );
+
+  // Dos favoritos de Interurbano sin coordenadas guardadas (así se piden a /api/stop-location):
+  // Moncloa y Coslada, que además es la última parada consultada. Desde Moncloa debe abrirse
+  // Moncloa; sin permiso de ubicación, la última parada.
+  await check('al abrir se carga la favorita más cercana (o la última sin ubicación)', async () => {
+    const seed = () => {
+      localStorage.setItem('busya:favorites', JSON.stringify([
+        { stopId: '07288', network: 'crtm', name: 'Coslada' },
+        { stopId: '06002', network: 'crtm', name: 'Moncloa' },
+      ]));
+      localStorage.setItem('busya:lastStopId', '07288');
+      localStorage.setItem('busya:lastNetwork', 'crtm');
+    };
+    const openedStop = (page) =>
+      page.waitForFunction(() => new URL(location.href).searchParams.get('stop'), null, { timeout: 20_000 })
+        .then((handle) => handle.jsonValue());
+
+    await withPage(async (page, context) => {
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: 40.4350, longitude: -3.7180 }); // junto a Moncloa
+      await page.addInitScript(seed);
+      await page.goto(baseUrl);
+      const stop = await openedStop(page);
+      if (stop !== '06002') throw new Error(`con ubicación se abrió la parada ${stop}, no 06002`);
+      const withCoords = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('busya:favorites')).filter((f) => f.coords).length
+      );
+      if (withCoords !== 2) throw new Error(`solo ${withCoords} de 2 favoritos guardaron sus coordenadas`);
+    });
+
+    await withPage(async (page) => {
+      await page.addInitScript(seed);
+      await page.goto(baseUrl);
+      const stop = await openedStop(page);
+      if (stop !== '07288') throw new Error(`sin ubicación se abrió la parada ${stop}, no la última (07288)`);
+    });
+  });
 
   await check('un fallo de red no borra los tiempos ya en pantalla', () =>
     withPage(async (page) => {
@@ -385,6 +423,12 @@ function startServer() {
       if (url.pathname === '/api/nearby-stops') {
         return nearbyStopsHandler(
           { query: { lat: url.searchParams.get('lat'), lon: url.searchParams.get('lon') } },
+          makeVercelRes(res)
+        );
+      }
+      if (url.pathname === '/api/stop-location') {
+        return stopLocationHandler(
+          { query: { stopId: url.searchParams.get('stopId'), network: url.searchParams.get('network') } },
           makeVercelRes(res)
         );
       }

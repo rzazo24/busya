@@ -79,6 +79,13 @@ export async function requestNearbyStops(latitude, longitude) {
   return payload.stops ?? [];
 }
 
+export async function requestStopLocation(stopId, network) {
+  const res = await fetch(`/api/stop-location?stopId=${encodeURIComponent(stopId)}&network=${network}`);
+  const payload = await readJson(res);
+  if (!res.ok) throw new Error(payload.error || `Error ${res.status}`);
+  return { latitude: payload.latitude, longitude: payload.longitude };
+}
+
 // Paradas reales usadas solo para medir latencia (las mismas que el smoke test).
 export const API_STATUS_CHECKS = [
   { name: 'EMT · tiempos de paso', url: '/api/emt-arrives?stopId=3351' },

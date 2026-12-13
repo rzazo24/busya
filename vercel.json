@@ -8,6 +8,9 @@
     },
     "api/nearby-stops.js": {
       "maxDuration": 10
+    },
+    "api/stop-location.js": {
+      "maxDuration": 10
     }
   },
   "headers": [

@@ -8,14 +8,17 @@ import {
   normalizeNetwork,
   requestArrivals,
   requestNearbyStops,
+  requestStopLocation,
   requestStopSchedule,
 } from './api.js';
 import {
   buildExportData,
   fillFavoriteNameIfMissing,
   getFavorites,
+  hasValidCoords,
   importFavoritesData,
   isFavorite,
+  setFavoriteCoords,
   toggleFavorite,
   toggleFavoriteLine,
 } from './favorites.js';
@@ -105,7 +108,9 @@ let schedule = null;
 let schedulePromise = null;
 let schedulePromiseStopId = null;
 
-let nearbyRequestId = 0; // invalida búsquedas de paradas cercanas que sigan en vuelo
+// Invalida lo que dependa de la ubicación y siga en vuelo (paradas cercanas, favorita más
+// cercana al abrir): cualquier búsqueda o cambio de red del usuario gana.
+let nearbyRequestId = 0;
 let pendingCrtmConfirmation = null; // { line, destination, predictedAt } | null
 
 // --- Arranque de la interfaz ---
@@ -507,6 +512,8 @@ favoriteBtn.addEventListener('click', () => {
   if (!currentStopId) return;
   toggleFavorite(currentStopId, currentNetwork, currentStopName);
   updateFavoriteBtn();
+  // Se piden ya sus coordenadas, para que la próxima apertura no tenga que esperarlas.
+  if (isFavorite(currentStopId, currentNetwork)) ensureFavoriteCoords();
 });
 
 function updateFavoriteBtn() {
@@ -682,6 +689,95 @@ function searchNearbyStops() {
   );
 }
 
+// --- Favorita más cercana al abrir ---
+
+// Una posición de hace unos minutos basta para elegir parada y responde al instante.
+const BOOT_GEOLOCATION_OPTIONS = { enableHighAccuracy: false, timeout: 8_000, maximumAge: 5 * 60_000 };
+
+function getCurrentPosition(options) {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+}
+
+// Pide las coordenadas de los favoritos que aún no las tienen (una vez por favorito). Nunca
+// falla: un favorito sin coordenadas simplemente no compite por ser el más cercano.
+async function ensureFavoriteCoords() {
+  const missing = getFavorites().filter((fav) => !hasValidCoords(fav));
+  await Promise.all(
+    missing.map(async (fav) => {
+      const network = normalizeNetwork(fav.network);
+      try {
+        setFavoriteCoords(fav.stopId, network, await requestStopLocation(fav.stopId, network));
+      } catch (err) {
+        console.warn(`No se pudo obtener la ubicación de la parada ${fav.stopId} (${network}).`, err);
+      }
+    })
+  );
+}
+
+// Solo para ordenar distancias cortas: basta la aproximación equirectangular.
+function squaredDistance(a, b) {
+  const dLat = a.latitude - b.latitude;
+  const dLon = (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180);
+  return dLat * dLat + dLon * dLon;
+}
+
+function nearestFavorite(position) {
+  let best = null;
+  let bestDistance = Infinity;
+  for (const fav of getFavorites()) {
+    if (!hasValidCoords(fav)) continue;
+    const distance = squaredDistance(position, fav.coords);
+    if (distance < bestDistance) [best, bestDistance] = [fav, distance];
+  }
+  return best;
+}
+
+async function isGeolocationDenied() {
+  try {
+    return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'denied';
+  } catch {
+    return false; // navegadores sin Permissions API para geolocalización: se intenta igual
+  }
+}
+
+// Al abrir sin enlace a una parada: carga la favorita más cercana. Si no hay ubicación (sin
+// permiso, lenta, fallo) o ningún favorito tiene coordenadas, la última parada consultada.
+async function openNearestFavorite(fallbackStopId, fallbackNetwork) {
+  const requestId = ++nearbyRequestId;
+  const isStale = () => requestId !== nearbyRequestId || document.activeElement === stopInput;
+  const openStop = (stopId, network) => {
+    hideStatus();
+    if (!stopId) return;
+    stopInput.value = stopId;
+    searchStop(stopId, network);
+  };
+
+  if (!('geolocation' in navigator) || (await isGeolocationDenied())) {
+    if (requestId === nearbyRequestId) openStop(fallbackStopId, fallbackNetwork);
+    return;
+  }
+
+  showStatus('Buscando tu parada favorita más cercana…', 'loading');
+  try {
+    const [position] = await Promise.all([getCurrentPosition(BOOT_GEOLOCATION_OPTIONS), ensureFavoriteCoords()]);
+    // Si el usuario ya buscó algo o está escribiendo, no se le cambia la parada debajo.
+    if (isStale()) {
+      if (requestId === nearbyRequestId) hideStatus();
+      return;
+    }
+    const nearest = nearestFavorite(position.coords);
+    if (nearest) openStop(nearest.stopId, normalizeNetwork(nearest.network));
+    else openStop(fallbackStopId, fallbackNetwork);
+  } catch (err) {
+    console.warn('No se pudo elegir la favorita más cercana; se abre la última parada.', err);
+    if (isStale()) {
+      if (requestId === nearbyRequestId) hideStatus();
+      return;
+    }
+    openStop(fallbackStopId, fallbackNetwork);
+  }
+}
+
 // --- Estado de las APIs ---
 
 // Peticiones reales: solo bajo demanda (al abrir el panel o con "Comprobar de nuevo").
@@ -692,14 +788,17 @@ async function checkApiStatus() {
 
 // --- Arranque ---
 
-// Un enlace con ?stop= manda sobre la última parada consultada en este navegador.
+// Un enlace con ?stop= manda sobre todo; si no, la favorita más cercana; si no se puede
+// elegir, la última parada consultada en este navegador.
 const urlParams = new URLSearchParams(window.location.search);
 const urlStopId = urlParams.get('stop');
 const initialNetwork = normalizeNetwork(urlStopId ? urlParams.get('network') : localStorage.getItem(LAST_NETWORK_KEY));
 const initialStopId = urlStopId || localStorage.getItem(LAST_STOP_KEY);
 
 setNetwork(initialNetwork);
-if (initialStopId) {
+if (!urlStopId && getFavorites().length > 0) {
+  openNearestFavorite(initialStopId, initialNetwork);
+} else if (initialStopId) {
   stopInput.value = initialStopId;
   searchStop(initialStopId, initialNetwork);
 }
