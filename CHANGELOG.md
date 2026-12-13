@@ -6,6 +6,13 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.7] - 2026-12-13
+
+### Corregido
+
+- App instalada en iPhone: la barra superior (BusYa y sus botones) ya no queda pegada a la
+  barra de estado; ahora tiene el mismo margen arriba que abajo. ([3b4707d])
+
 ## [1.9.6] - 2026-12-13
 
 ### Cambiado
@@ -444,6 +451,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[3b4707d]: https://github.com/rzazo24/busya/commit/3b4707d81a763d217700e0c8f8eefddfab368586
 [8285b77]: https://github.com/rzazo24/busya/commit/8285b770991675563019556fdb035f32edfe0429
 [26d37b8]: https://github.com/rzazo24/busya/commit/26d37b856023c547611da3740fb14d3f2819552c
 [e1c18a3]: https://github.com/rzazo24/busya/commit/e1c18a3d073792838caf5c77bf95947fac8246a4
