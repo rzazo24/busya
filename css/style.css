@@ -625,41 +625,26 @@ main {
   margin-top: 0;
 }
 
-/* El panel de favoritos puede crecer hasta el borde inferior (respetando la zona segura del
-   iPhone): con muchas tarjetas, Exportar/Importar quedan abajo del todo. La altura máxima va
-   en unidades de viewport y no en %: Safari en iOS no resolvía un max-height: 100% contra el
-   overlay (su altura sale de inset: 0, no de una height). */
+/* El panel de favoritos ocupa como mucho el alto real del overlay (inset: 0, que siempre
+   coincide con lo que se ve) y se encoge dentro de él con flex: así Exportar/Importar quedan
+   al pie sin cortarse. Sin unidades de viewport: en la app instalada en iOS, nada más abrirla
+   lo visible mide 797 pt y luego 844, y un alto fijado con lvh (844) cortaba el pie mientras
+   tanto; con dvh pasaba lo contrario. */
 #favorites-overlay {
-  --favorites-pad-top: max(20px, env(safe-area-inset-top));
-  --favorites-pad-bottom: max(20px, env(safe-area-inset-bottom));
-  padding-top: var(--favorites-pad-top);
-  padding-bottom: var(--favorites-pad-bottom);
+  flex-direction: column;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
 .favorites-modal {
   width: 100%;
   max-width: 460px;
-  max-height: calc(100vh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
-  max-height: calc(100dvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
+  flex: 0 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 2px 2px 4px;
-}
-
-/* En la app instalada en iOS, dvh vale lo mismo que svh (797 en vez de 844 en un iPhone de
-   844 pt) justo después de abrirla, y solo más tarde pasa a la altura real; lvh es siempre la
-   altura real (igual que con el min-height del body). Solo en standalone: en el navegador, lvh
-   es más alto que la parte visible con la barra desplegada. Tiene que ir DESPUÉS de las reglas
-   base de .help-overlay y .favorites-modal: una media query no suma especificidad. */
-@media (display-mode: standalone) {
-  .help-overlay {
-    height: 100lvh;
-  }
-
-  .favorites-modal {
-    max-height: calc(100lvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
-  }
 }
 
 /* flex-shrink: 0 para que la cabecera (con el botón de cerrar) se quede fija y no
