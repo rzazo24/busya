@@ -624,10 +624,17 @@ main {
   margin-top: 0;
 }
 
+/* El panel de favoritos puede crecer hasta el borde inferior (respetando la zona segura del
+   iPhone): con muchas tarjetas, Exportar/Importar quedan abajo del todo. */
+#favorites-overlay {
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
 .favorites-modal {
   width: 100%;
   max-width: 460px;
-  max-height: 82vh;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
