@@ -1,4 +1,6 @@
 const REFRESH_INTERVAL_MS = 30_000;
+// Espera entre refrescos tras 0, 1, 2… fallos seguidos (tope en el último valor).
+const REFRESH_BACKOFF_MS = [REFRESH_INTERVAL_MS, 60_000, 120_000];
 const LAST_STOP_STORAGE_KEY = 'busya:lastStopId';
 const LAST_NETWORK_STORAGE_KEY = 'busya:lastNetwork';
 const FAVORITES_STORAGE_KEY = 'busya:favorites';
@@ -291,7 +293,10 @@ crtmConfirmArrivedBtn.addEventListener('click', () => {
   updateCrtmBufferSuggestion();
 });
 
-let refreshTimer = null;
+let refreshTimer = null; // setTimeout del próximo refresco automático
+let consecutiveFailures = 0; // para el backoff del refresco automático
+let lastFetchAt = 0; // cuándo empezó la última petición de tiempos
+let arrivalsController = null; // AbortController de la petición de tiempos en vuelo
 let currentStopId = null;
 let currentStopName = null;
 let currentNetwork = 'emt';
@@ -617,8 +622,9 @@ function setNetwork(network, { resetResults = false } = {}) {
   searchBtn.classList.toggle('network-emt', network === 'emt');
 
   if (changed && resetResults) {
-    if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = null;
+    stopAutoRefresh();
+    arrivalsController?.abort();
+    arrivalsController = null;
     currentStopId = null;
     currentStopName = null;
     renderedStopId = null;
@@ -645,6 +651,7 @@ function searchStop(stopId, network = currentNetwork) {
   cancelCrtmConfirmation(); // una nueva búsqueda de parada invalida cualquier cronómetro en marcha
   setNetwork(network);
   currentStopId = stopId;
+  consecutiveFailures = 0; // el backoff de la parada anterior no se hereda
   localStorage.setItem(LAST_STOP_STORAGE_KEY, stopId);
   localStorage.setItem(LAST_NETWORK_STORAGE_KEY, network);
   updateUrlForStop(stopId, network);
@@ -653,7 +660,6 @@ function searchStop(stopId, network = currentNetwork) {
   // CRTM ya da siempre una hora de paso utilizable, incluido el hueco nocturno, así que no
   // hace falta nada parecido para esa red.
   if (network === 'emt') ensureStopSchedule(stopId);
-  startAutoRefresh();
 }
 
 // Deja la parada actual en la URL (?stop=&network=) para poder compartirla o guardarla como
@@ -667,15 +673,24 @@ function updateUrlForStop(stopId, network) {
 }
 
 // Se pide una sola vez por parada (no en cada refresco): el horario/frecuencia por línea
-// apenas cambia, así que no tiene sentido volver a pedirlo cada 30s como los tiempos de paso.
-async function ensureStopSchedule(stopId) {
-  if (stopScheduleStopId === stopId) return;
+// apenas cambia. Si ya hay una petición en vuelo para esta parada, se reutiliza.
+let stopSchedulePromise = null;
+let stopSchedulePromiseStopId = null;
 
+function ensureStopSchedule(stopId) {
+  if (stopScheduleStopId === stopId) return Promise.resolve();
+  if (stopSchedulePromiseStopId === stopId) return stopSchedulePromise;
+  stopSchedulePromiseStopId = stopId;
+  stopSchedulePromise = loadStopSchedule(stopId).finally(() => {
+    if (stopSchedulePromiseStopId === stopId) stopSchedulePromiseStopId = null;
+  });
+  return stopSchedulePromise;
+}
+
+async function loadStopSchedule(stopId) {
   try {
     const res = await fetch(`/api/emt-stop-detail?stopId=${encodeURIComponent(stopId)}`);
-    // .catch(): si la función serverless se cuelga hasta el límite de Vercel, la plataforma
-    // responde con una página de error en HTML, no JSON — sin esto, res.json() lanzaría un
-    // SyntaxError en vez del "falla en silencio" que ya espera el catch de esta función.
+    // .catch(): un cuelgue que llegue al límite de Vercel responde con HTML, no JSON.
     const payload = await res.json().catch(() => ({}));
     if (!res.ok || (payload.code && payload.code !== '00')) return;
 
@@ -683,9 +698,7 @@ async function ensureStopSchedule(stopId) {
     const lines = stop?.dataLine ?? [];
     const today = dayTypeForToday();
 
-    // /transport/busemtmad/stops/{id}/detail/ es un endpoint distinto al de tiempos de paso
-    // (/arrives/): sigue dando el nombre real aunque ese otro falle con "No estimations
-    // found" — ver renderArrivals, que lo usa como respaldo cuando /arrives/ no trae nombre.
+    // /detail/ da el nombre real aunque /arrives/ no lo traiga (ver renderArrivals).
     stopScheduleName = stop?.name || null;
 
     const byLine = new Map();
@@ -702,13 +715,16 @@ async function ensureStopSchedule(stopId) {
     stopSchedule = byLine;
     stopScheduleStopId = stopId;
 
-    // El detalle de la parada suele tardar más que los tiempos de paso (ida y vuelta extra
-    // a EMT). Si ya se pintaron resultados para esta parada sin el fallback, se repintan.
-    if (currentStopId === stopId && currentNetwork === 'emt' && !resultsEl.hidden) {
-      fetchArrivals(stopId, 'emt');
+    // Si los tiempos de esta parada ya están en pantalla, se repinta con lo que ya hay
+    // (nombre y horario de respaldo) sin volver a pedirlos a la API.
+    const isShown = !resultsEl.hidden && renderedStopId === stopId && renderedNetwork === 'emt';
+    if (isShown && currentStopId === stopId && currentNetwork === 'emt') {
+      if (!currentStopName && stopScheduleName) renderStopName(stopScheduleName, 'emt');
+      renderArrivalsList(lastArrivals, 'emt');
     }
-  } catch {
-    // El fallback es un extra; si falla, simplemente no se muestra y ya está.
+  } catch (err) {
+    // El horario es un extra; si falla, simplemente no se muestra.
+    console.warn(`No se pudo cargar el horario de la parada ${stopId}:`, err.message);
   }
 }
 
@@ -736,7 +752,7 @@ nearbyCloseBtn.addEventListener('click', () => {
   nearbyRequestId++; // si aún hay una búsqueda en vuelo, que no reabra el panel al resolver
 });
 
-// Igual que isCurrentRequest para fetchArrivals: getCurrentPosition + /api/nearby-stops
+// Igual que el AbortController de fetchArrivals: getCurrentPosition + /api/nearby-stops
 // puede resolver después de que el usuario ya haya buscado una parada (o cerrado este mismo
 // panel) — sin este token, renderNearbyList reabría el panel de cercanías encima de lo que
 // se estuviera viendo, con hideStatus() de propina pisando el status de la otra búsqueda.
@@ -1210,20 +1226,35 @@ function renderFavoriteCardPreviewItems(previewEl, arrivals, network) {
   }
 }
 
-function startAutoRefresh() {
-  if (refreshTimer) clearInterval(refreshTimer);
-  refreshTimer = setInterval(() => {
-    if (currentStopId) fetchArrivals(currentStopId, currentNetwork);
-  }, REFRESH_INTERVAL_MS);
+function stopAutoRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = null;
 }
 
-// Si se selecciona una parada y enseguida otra (p.ej. un favorito de EMT y justo después uno
-// de CRTM) quedan dos peticiones en vuelo a la vez; sin esta comprobación, la que tarde más
-// en responder —aunque sea la vieja— pisa igualmente la pantalla al llegar, incluso pudiendo
-// mostrar un error de una parada que ya no es la que se está mirando.
-function isCurrentRequest(stopId, network) {
-  return stopId === currentStopId && network === currentNetwork;
+function nextRefreshDelay() {
+  return REFRESH_BACKOFF_MS[Math.min(consecutiveFailures, REFRESH_BACKOFF_MS.length - 1)];
 }
+
+// Programa el próximo refresco. Con la pestaña oculta no se programa nada: se retoma en
+// visibilitychange.
+function scheduleRefresh(delay = nextRefreshDelay()) {
+  stopAutoRefresh();
+  if (!currentStopId || document.hidden) return;
+  refreshTimer = setTimeout(() => {
+    if (currentStopId) fetchArrivals(currentStopId, currentNetwork);
+  }, delay);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopAutoRefresh();
+    return;
+  }
+  if (!currentStopId || arrivalsController) return;
+  const elapsed = Date.now() - lastFetchAt;
+  if (elapsed > REFRESH_INTERVAL_MS) fetchArrivals(currentStopId, currentNetwork);
+  else scheduleRefresh(Math.max(0, nextRefreshDelay() - elapsed));
+});
 
 async function fetchArrivals(stopId, network, isExplicitSearch = false) {
   // Solo se muestra "Buscando parada…" en la primera carga (resultsEl aún oculto). En los
@@ -1232,15 +1263,23 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
   const isFirstLoad = resultsEl.hidden;
   if (isFirstLoad) showStatus('Buscando parada…', 'loading');
 
+  // Una petición nueva cancela la anterior, así una respuesta antigua nunca llega a pintarse
+  // (p. ej. un favorito de EMT y justo después uno de CRTM, más lento).
+  arrivalsController?.abort();
+  const controller = new AbortController();
+  arrivalsController = controller;
+  stopAutoRefresh();
+  lastFetchAt = Date.now();
+
   try {
     const endpoint = network === 'crtm' ? '/api/crtm-arrives' : '/api/emt-arrives';
-    const res = await fetch(`${endpoint}?stopId=${encodeURIComponent(stopId)}`);
+    const res = await fetch(`${endpoint}?stopId=${encodeURIComponent(stopId)}`, { signal: controller.signal });
     // .catch(): un cuelgue de la función serverless que llegue al límite de Vercel responde
     // con una página HTML, no JSON — sin esto, res.json() lanzaba un SyntaxError críptico
     // ("Unexpected token '<'...") en vez del mensaje de error legible de más abajo.
     const payload = await res.json().catch(() => ({}));
 
-    if (!isCurrentRequest(stopId, network)) return;
+    if (controller.signal.aborted) return;
 
     if (!res.ok) {
       throw new Error(payload.error || `Error ${res.status}`);
@@ -1251,7 +1290,7 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
     // línea en vez de un error.
     if (payload.realtimeUnavailable) {
       await ensureStopSchedule(stopId);
-      if (!isCurrentRequest(stopId, network)) return;
+      if (controller.signal.aborted) return;
       if (stopScheduleStopId === stopId && stopSchedule?.size > 0) {
         renderArrivals({ stopName: null, arrivals: scheduleOnlyArrivals() }, network);
         return;
@@ -1260,8 +1299,10 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
     }
 
     renderArrivals(normalizeArrivals(payload, network), network);
+    consecutiveFailures = 0;
   } catch (err) {
-    if (!isCurrentRequest(stopId, network)) return;
+    if (controller.signal.aborted) return;
+    consecutiveFailures++;
     console.error(`Petición de la parada ${stopId} falló:`, err.message);
 
     // Si lo que hay en pantalla ahora mismo es justo de esta misma parada (una carga o
@@ -1284,6 +1325,13 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
     if (isFirstLoad || isExplicitSearch) {
       showStatus(`No se pudo obtener la parada ${stopId}: ${err.message}`, 'error');
       resultsEl.hidden = true;
+    }
+  } finally {
+    // Solo la petición vigente programa el siguiente refresco (con backoff si ha fallado);
+    // una cancelada ya ha sido sustituida por otra o por un cambio de red.
+    if (arrivalsController === controller) {
+      arrivalsController = null;
+      scheduleRefresh();
     }
   }
 }
@@ -1333,7 +1381,22 @@ function renderArrivals(normalized, network) {
   // endpoint distinto que sigue dando el nombre aunque ese falle, así que se usa como
   // respaldo cuando está disponible para esta misma parada.
   const fallbackName = network === 'emt' && stopScheduleStopId === currentStopId ? stopScheduleName : null;
-  currentStopName = normalized.stopName || fallbackName;
+  renderStopName(normalized.stopName || fallbackName, network);
+
+  lastArrivals = arrivals;
+  renderArrivalsList(arrivals, network);
+
+  renderedStopId = currentStopId;
+  renderedNetwork = network;
+  lastSuccessAt = new Date();
+  lastUpdatedEl.classList.remove('last-updated--offline');
+  lastUpdatedEl.textContent = `Actualizado ${formatTime(lastSuccessAt)}`;
+  hideStatus();
+  resultsEl.hidden = false;
+}
+
+function renderStopName(name, network) {
+  currentStopName = name || null;
   stopNameEl.textContent = currentStopName
     ? `${currentStopName} (parada ${currentStopId})`
     : `Parada ${currentStopId}`;
@@ -1350,17 +1413,6 @@ function renderArrivals(normalized, network) {
   }
 
   updateFavoriteBtn();
-
-  lastArrivals = arrivals;
-  renderArrivalsList(arrivals, network);
-
-  renderedStopId = currentStopId;
-  renderedNetwork = network;
-  lastSuccessAt = new Date();
-  lastUpdatedEl.classList.remove('last-updated--offline');
-  lastUpdatedEl.textContent = `Actualizado ${formatTime(lastSuccessAt)}`;
-  hideStatus();
-  resultsEl.hidden = false;
 }
 
 // Cuántas llegadas de una misma línea favorita suben al principio de la lista. Sin este
