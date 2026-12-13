@@ -156,7 +156,8 @@ cada favorito; el cronómetro siempre mide contra la predicción original de CRT
 
 También puedes tocar el tiempo de una llegada de Interurbano para cronometrarla: la app guarda
 la hora exacta que predijo CRTM y, cuando confirmas "Ya llegó", calcula el desfase real. Con 3
-o más confirmaciones guardadas, aparece una sugerencia junto al selector con la media medida —
+o más confirmaciones de los últimos 7 días (las más antiguas caducan, porque el desfase de CRTM
+varía bastante con el tiempo), aparece una sugerencia junto al selector con la media medida —
 nunca se aplica sola, hay que pulsar "Aplicar".
 
 ## Analíticas

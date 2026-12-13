@@ -48,6 +48,9 @@ const CRTM_BUFFER_KEY = 'busya:crtmDelayBufferSeconds';
 const CRTM_DELAY_SAMPLES_KEY = 'busya:crtmDelaySamples';
 const CRTM_DELAY_SAMPLES_MAX = 20;
 const CRTM_DELAY_MIN_SAMPLES_FOR_SUGGESTION = 3;
+// El desfase de CRTM varía mucho de una época a otra: solo cuentan las mediciones recientes.
+const CRTM_DELAY_SAMPLE_MAX_AGE_DAYS = 7;
+const CRTM_DELAY_SAMPLE_MAX_AGE_MS = CRTM_DELAY_SAMPLE_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 const CRTM_BUFFER_STEP_SECONDS = 30; // mismo paso que las opciones de #crtm-buffer-pref
 const CRTM_BUFFER_MAX_SECONDS = 300; // tope del propio selector
 
@@ -114,6 +117,8 @@ const helpOverlay = createOverlay({
   overlay: $('help-overlay'),
   panel: document.querySelector('.help-panel'),
   closeBtn: $('help-close'),
+  // Las mediciones caducan: con la app abierta días, la sugerencia puede haber cambiado.
+  onOpen: () => updateCrtmBufferSuggestion(),
 });
 const favoritesOverlay = createOverlay({
   overlay: $('favorites-overlay'),
@@ -151,10 +156,14 @@ function displayEta(arrival, network) {
   return seconds + getCrtmDelayBufferSeconds();
 }
 
+// Mediciones de los últimos CRTM_DELAY_SAMPLE_MAX_AGE_DAYS días, como { seconds, at }. Las
+// guardadas antes de que llevaran fecha (números sueltos) se descartan: no se sabe su edad.
 function getCrtmDelaySamples() {
   try {
     const parsed = JSON.parse(localStorage.getItem(CRTM_DELAY_SAMPLES_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed.filter((n) => Number.isFinite(n)) : [];
+    if (!Array.isArray(parsed)) return [];
+    const oldest = Date.now() - CRTM_DELAY_SAMPLE_MAX_AGE_MS;
+    return parsed.filter((s) => Number.isFinite(s?.seconds) && Number.isFinite(s?.at) && s.at >= oldest);
   } catch (err) {
     console.warn('No se pudieron leer las muestras del cronómetro de CRTM:', err);
     return [];
@@ -162,15 +171,16 @@ function getCrtmDelaySamples() {
 }
 
 // Se guardan sin recortar (incluidos negativos, si el bus llegó antes): el recorte a un
-// rango razonable se hace solo al convertir la media en sugerencia.
+// rango razonable se hace solo al convertir la media en sugerencia. Guardar también purga
+// las caducadas.
 function addCrtmDelaySample(seconds) {
-  const samples = [...getCrtmDelaySamples(), seconds].slice(-CRTM_DELAY_SAMPLES_MAX);
+  const samples = [...getCrtmDelaySamples(), { seconds, at: Date.now() }].slice(-CRTM_DELAY_SAMPLES_MAX);
   localStorage.setItem(CRTM_DELAY_SAMPLES_KEY, JSON.stringify(samples));
 }
 
 function computeSuggestedCrtmBufferSeconds(samples) {
   if (samples.length < CRTM_DELAY_MIN_SAMPLES_FOR_SUGGESTION) return null;
-  const average = samples.reduce((sum, s) => sum + s, 0) / samples.length;
+  const average = samples.reduce((sum, s) => sum + s.seconds, 0) / samples.length;
   const stepped = Math.round(average / CRTM_BUFFER_STEP_SECONDS) * CRTM_BUFFER_STEP_SECONDS;
   return Math.min(CRTM_BUFFER_MAX_SECONDS, Math.max(0, stepped));
 }
@@ -185,7 +195,8 @@ function updateCrtmBufferSuggestion() {
     return;
   }
   crtmBufferSuggestionTextEl.textContent =
-    `Según tus ${samples.length} confirmaciones, el desfase medio es ${formatBufferLabel(suggested)}.`;
+    `Según tus ${samples.length} confirmaciones de los últimos ${CRTM_DELAY_SAMPLE_MAX_AGE_DAYS} días, ` +
+    `el desfase medio es ${formatBufferLabel(suggested)}.`;
   crtmBufferSuggestionEl.dataset.suggestedSeconds = String(suggested);
   crtmBufferSuggestionEl.hidden = false;
 }
