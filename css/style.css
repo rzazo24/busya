@@ -645,7 +645,9 @@ main {
    tanto; con dvh pasaba lo contrario. */
 #favorites-overlay {
   flex-direction: column;
-  padding-top: max(20px, env(safe-area-inset-top));
+  /* Arriba la zona segura se suma (como en .topbar): con max() el título quedaba pegado a
+     la barra de estado. Abajo basta con max(): el indicador de inicio ya deja aire. */
+  padding-top: calc(env(safe-area-inset-top) + 20px);
   padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
