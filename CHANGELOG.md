@@ -6,6 +6,14 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.10.2] - 2026-12-13
+
+### Añadido
+
+- Diagnóstico temporal de medidas de pantalla bajo Exportar/Importar en el panel de
+  favoritos, solo en la app instalada, para ajustar la posición de esos botones en iPhone.
+  ([6a38b56])
+
 ## [1.10.1] - 2026-12-13
 
 ### Corregido
@@ -477,6 +485,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[6a38b56]: https://github.com/rzazo24/busya/commit/6a38b560e391356e47c176d2d985f7c80fd0d93d
 [6b48d4b]: https://github.com/rzazo24/busya/commit/6b48d4bfe8b71ddb8ff1989a1442ff835c419aec
 [b20fd0a]: https://github.com/rzazo24/busya/commit/b20fd0a23689a28775fd2bbac6766743d5367b72
 [d13f1c6]: https://github.com/rzazo24/busya/commit/d13f1c604412963e62b0ac456e70e7361281098f
