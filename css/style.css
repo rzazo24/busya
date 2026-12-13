@@ -143,6 +143,19 @@ body {
   min-height: 100lvh;
 }
 
+/* iOS 26, app instalada: si el documento no llega al alto de la pantalla, el viewport mide
+   la pantalla menos la zona segura de arriba (797 en vez de 844 pt) y lo fijo (overlays,
+   avisos al pie) se queda 47 pt por encima del borde, sin dibujarse más abajo. Al abrir un
+   panel el body pasa a position: fixed (bloqueo de scroll) y sale del flujo, así que su
+   min-height no cuenta: por eso va en html. min() para no pasarse si la barra de estado no
+   fuera translúcida (zona segura 0 pero lvh = pantalla entera). Mismo arreglo que
+   frappe-ui#1284; WebKit no lo tiene documentado. */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+}
+
 .topbar {
   display: flex;
   align-items: center;
