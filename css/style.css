@@ -625,16 +625,21 @@ main {
 }
 
 /* El panel de favoritos puede crecer hasta el borde inferior (respetando la zona segura del
-   iPhone): con muchas tarjetas, Exportar/Importar quedan abajo del todo. */
+   iPhone): con muchas tarjetas, Exportar/Importar quedan abajo del todo. La altura máxima va
+   en unidades de viewport y no en %: Safari en iOS no resolvía un max-height: 100% contra el
+   overlay (su altura sale de inset: 0, no de una height). */
 #favorites-overlay {
-  padding-top: max(20px, env(safe-area-inset-top));
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  --favorites-pad-top: max(20px, env(safe-area-inset-top));
+  --favorites-pad-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-top: var(--favorites-pad-top);
+  padding-bottom: var(--favorites-pad-bottom);
 }
 
 .favorites-modal {
   width: 100%;
   max-width: 460px;
-  max-height: 100%;
+  max-height: calc(100vh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
+  max-height: calc(100dvh - var(--favorites-pad-top) - var(--favorites-pad-bottom));
   display: flex;
   flex-direction: column;
   gap: 14px;
