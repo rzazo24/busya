@@ -2,12 +2,9 @@
 // Función serverless de Vercel (Node.js runtime).
 // Uso desde el frontend: GET /api/emt-stop-detail?stopId=123
 //
-// Da, por cada línea que pasa por la parada, su horario de servicio y frecuencia media
-// (startTime/stopTime/minFreq/maxFreq). Se usa como fallback en el frontend cuando
-// /api/emt-arrives no tiene una estimación de tiempo real fiable para una línea (p. ej.
-// líneas nocturnas sin GPS). A diferencia de /arrives/, este dato apenas cambia, así que
-// se cachea agresivamente aquí y el frontend lo pide una sola vez por parada, no en cada
-// refresco de 30s.
+// Horario de servicio y frecuencia de cada línea de la parada, usado en el frontend cuando
+// no hay tiempo real fiable (p. ej. nocturnos sin GPS). Casi no cambia: se cachea mucho y
+// el frontend lo pide una vez por parada. Se devuelve el JSON de EMT sin transformar.
 
 import { getValidToken, login, emtFetch, isTimeoutError, EMT_TIMEOUT_MESSAGE } from '../lib/emt-client.js';
 

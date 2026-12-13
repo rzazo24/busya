@@ -2,18 +2,12 @@
 // Función serverless de Vercel (Node.js runtime).
 // Uso desde el frontend: GET /api/crtm-arrives?stopId=06002
 //
-// Proxy a la API pública de widgets de CRTM (buses interurbanos de la Comunidad de Madrid).
-// No requiere credenciales — a diferencia de EMT, esta API es pública — pero no manda
-// cabeceras CORS, así que un fetch directo desde el navegador falla; este proxy solo existe
-// para saltar esa restricción, no para esconder ningún secreto.
+// Proxy a la API pública de widgets de CRTM (interurbanos de la Comunidad de Madrid). No
+// necesita credenciales, pero CRTM no manda cabeceras CORS: el proxy solo existe para eso.
 //
-// No calcula distancia del bus (a diferencia de EMT, que la da directa en su propia API):
-// se intentó aproximarla en línea recta a partir de la posición en vivo de GetLineLocation.php,
-// pero CRTM no da ninguna forma fiable de saber qué vehículo concreto corresponde a qué hora
-// programada cuando hay varios circulando en la misma línea+sentido — tras varios intentos de
-// arreglarlo (la misma distancia se repetía entre llegadas, o salían valores físicamente
-// imposibles como un bus "llegando" ya a varios km), se quitó por completo: es mejor no
-// mostrar nada que un dato erróneo la mayoría de las veces.
+// Devuelve la misma forma que api/emt-arrives.js: { stopName, arrivals: [{ line,
+// destination, estimateArrive }] }. Sin distancia: CRTM no permite saber qué vehículo
+// corresponde a cada llegada, y la aproximación daba valores imposibles.
 
 const CRTM_BASE = 'https://www.crtm.es/widgets/api';
 
@@ -21,9 +15,8 @@ const CRTM_BASE = 'https://www.crtm.es/widgets/api';
 // 9=urbanos de otros municipios, 10=Metro Ligero/Tranvía). Verificado contra la API real.
 const INTERURBAN_MODE = '8';
 
-// Probado en vivo: GetStopsTimes tarda 300-900ms la mayoría de las veces, pero de vez en
-// cuando se cuelga varios segundos (una vez, 21s). 5s deja margen de sobra bajo el
-// maxDuration:10 de vercel.json sin arriesgar timeouts en el caso normal.
+// GetStopsTimes suele tardar 0,3–0,9 s pero a veces se cuelga (hasta 21 s). 5 s queda bajo
+// el maxDuration: 10 de vercel.json sin cortar el caso normal.
 const FETCH_TIMEOUT_MS = 5000;
 
 function fetchWithTimeout(url) {
@@ -31,9 +24,8 @@ function fetchWithTimeout(url) {
 }
 
 function buildCodStop(stopId) {
-  // Los ceros a la izquierda son parte del identificador real, no relleno cosmético
-  // (probado en vivo: codStop=8_6002 devuelve error, 8_06002 funciona) — se usa el número
-  // tal cual lo escribe el usuario, asumiendo que coincide con lo impreso en el poste.
+  // Los ceros a la izquierda forman parte del código (8_6002 falla, 8_06002 funciona): se
+  // usa el número tal cual lo escribe el usuario.
   return `${INTERURBAN_MODE}_${stopId}`;
 }
 
@@ -63,25 +55,19 @@ export default async function handler(req, res) {
       throw new Error('Respuesta inesperada de CRTM');
     }
 
-    // CRTM da una hora absoluta de paso, no segundos restantes como EMT — se calcula aquí,
-    // contra la propia hora del servidor de CRTM (actualDate) y no la del usuario, para no
-    // depender de que el reloj del navegador esté bien puesto. Si actualDate faltara o no
-    // fuera parseable, Date.parse daría NaN y TODAS las llegadas saldrían sin estimación de
-    // golpe (ver más abajo) — se usa el reloj del propio servidor como respaldo en ese caso.
+    // CRTM da una hora absoluta: los segundos restantes se calculan contra su propia hora
+    // (actualDate), no la del navegador. Si actualDate no se puede leer, se usa la del
+    // servidor; si no, todas las llegadas quedarían sin estimación.
     const parsedNow = Date.parse(stopTimes.actualDate);
     const now = Number.isFinite(parsedNow) ? parsedNow : Date.now();
 
-    // Igual que en las respuestas de EMT/CRTM ya vistas: con un solo resultado, el campo
-    // llega como objeto suelto en vez de array de un elemento — hay que contemplar ambos casos.
+    // Con un solo resultado, CRTM manda un objeto suelto en vez de un array.
     const rawTimes = stopTimes.times?.Time;
     const timesList = Array.isArray(rawTimes) ? rawTimes : rawTimes ? [rawTimes] : [];
 
     const arrivals = timesList.map((t) => {
       const parsedTime = Date.parse(t.time);
-      // Si el "time" de esta llegada en concreto no fuera parseable, se deja sin estimación
-      // (null, igual que hasReliableEta ya trata cualquier valor no numérico) en vez de
-      // quitar la línea entera de la lista — sigue siendo información real de que esa línea
-      // pasa por esta parada, aunque no se sepa cuándo.
+      // Una hora ilegible deja esa llegada sin estimación (null) en vez de quitarla.
       const estimateArrive = Number.isFinite(parsedTime) ? Math.max(0, Math.round((parsedTime - now) / 1000)) : null;
       return {
         line: t.line?.shortDescription ?? '',

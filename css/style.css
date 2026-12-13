@@ -29,15 +29,10 @@
   --font: 'IBM Plex Mono', monospace;
 }
 
-/* Tema claro: misma paleta semántica (verde de acento, azul EMT, dorado de línea favorita,
-   rojo/naranja de aviso), reoscurecida donde hacía falta para seguir siendo legible sobre
-   fondo claro — el verde neón (#3ef27a) o el dorado (#ffd166) originales, por ejemplo,
-   prácticamente desaparecerían sobre blanco. --panel-bg blanco puro por encima de un --bg
-   con un tinte verde muy suave (no blanco puro) para que las tarjetas/paneles destaquen del
-   fondo, igual que --panel-bg ya destaca del --bg oscuro. Se activa con el selector
-   "Tema" del panel de ayuda (ver applyThemePreference en js/app.js): [data-theme="light"] lo
-   fuerza siempre, [data-theme="auto"] solo si además el sistema pide "claro" (más abajo, tras
-   la media query) — quien no toque el selector sigue viendo el oscuro de arriba. */
+/* Tema claro: la misma paleta, oscurecida donde hacía falta para que se lea sobre fondo
+   claro (el verde neón o el dorado originales casi desaparecen sobre blanco). Lo activa el
+   selector "Tema" (initDisplayPreferences en js/ui.js): [data-theme="light"] siempre,
+   [data-theme="auto"] solo si el sistema pide claro (media query de más abajo). */
 :root[data-theme="light"] {
   --bg: #eef2ea;
   --bg-rgb: 238, 242, 234;
@@ -144,14 +139,8 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  /* 100dvh se recalcula a propósito cuando cambia el viewport visible (p. ej. al
-     esconderse/mostrarse la barra del navegador), lo que en una PWA instalada se notaba
-     como el footer subiendo y bajando de golpe justo al lanzarla. 100svh (viewport
-     "pequeño") arregló el salto pero se quedaba corto: asume que hay una barra de navegador
-     desplegada reservando espacio, y en modo standalone no existe tal barra — nunca hay nada
-     que ocultar, así que el 100% real disponible es mayor y el footer quedaba flotando por
-     encima del borde de verdad. 100lvh (viewport "grande") sí representa ese máximo
-     disponible y, al no depender de una barra que aparece/desaparece, es igual de estable. */
+  /* 100lvh: estable como 100svh (sin el salto de 100dvh al aparecer/ocultarse la barra del
+     navegador), pero sin quedarse corto en una PWA standalone, donde no hay barra. */
   min-height: 100lvh;
 }
 
@@ -1311,13 +1300,9 @@ main {
   background: var(--hover-tint);
 }
 
-/* Las 3 animaciones infinitas de la app (punto del logo, "Llegando" parpadeando, puntos de
-   carga) no aportan información que no esté ya en el color/texto — quien tenga activado
-   "reducir movimiento" en el sistema (a menudo por sensibilidad al movimiento, no solo
-   preferencia) las sigue viendo igual sin esto. Igual que el bloque de :hover/:active de
-   arriba, se agrupan aquí en vez de repartir la comprobación junto a cada regla suelta.
-   El selector [data-motion="on"] (ver el selector de Animaciones del panel de ayuda, en
-   js/app.js) deja forzarlas activadas aunque el sistema pida lo contrario. */
+/* Las 3 animaciones infinitas (punto del logo, "Llegando", puntos de carga) no aportan
+   información: se quitan con "reducir movimiento", salvo que el selector "Animaciones"
+   las fuerce ([data-motion="on"], ver initDisplayPreferences en js/ui.js). */
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="on"]) .brand-dot {
     animation: none;

@@ -1,25 +1,20 @@
-// Service worker mínimo: cachea solo el "shell" estático de la app (HTML/CSS/JS/iconos)
-// para que cargue al instante y funcione sin conexión en visitas repetidas. Los tiempos de
-// paso de /api/emt-arrives y /api/emt-stop-detail son datos en vivo — cachearlos por error
-// haría que la app mostrara tiempos de bus caducados sin avisar, así que solo se interceptan
-// las rutas exactas de SHELL_FILES; todo lo demás (esas dos rutas, fuentes de Google, etc.)
-// pasa de largo sin tocar la caché.
-// Va a juego con el número de versión visible en el pie de página (index.html) y con
-// "version" en package.json — los tres se suben juntos en cada despliegue con cambios
-// visibles (antes esto era un contador suelto sin relación con nada, tipo "busya-v10").
-// Subir este número es lo que avisa a quien ya tiene la app abierta/instalada de que hay una
-// versión nueva (ver el aviso "Recargar" en app.js, que depende de que este propio archivo
-// cambie de bytes — es lo único que hace que el navegador note una versión nueva del service
-// worker). El stale-while-revalidate de abajo ya refresca solo el contenido de SHELL_FILES en
-// segundo plano sin necesidad de subir esto, pero entonces nadie se entera del cambio hasta
-// la siguiente vez que abra la app de cero: subir la versión aquí en cada despliegue con
-// cambios visibles es lo que hace que salga el aviso.
-const CACHE_NAME = 'busya-v1.8.0';
+// Service worker mínimo: cachea solo el shell estático (SHELL_FILES) para que la app cargue
+// al instante y funcione sin conexión. Nunca toca /api/*: unos tiempos de paso cacheados
+// serían tiempos caducados sin aviso.
+//
+// CACHE_NAME va a juego con "version" de package.json y la del pie de index.html: subirla
+// cambia los bytes de este archivo, que es lo único que hace que el navegador detecte una
+// versión nueva y salga el aviso "Recargar" (js/pwa.js).
+const CACHE_NAME = 'busya-v1.9.0';
 const SHELL_FILES = [
   '/',
   '/index.html',
   '/css/style.css',
   '/js/app.js',
+  '/js/api.js',
+  '/js/favorites.js',
+  '/js/ui.js',
+  '/js/pwa.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icons/icon-192.png',
@@ -47,21 +42,14 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (!SHELL_FILES.includes(url.pathname)) return;
 
-  // Stale-while-revalidate: sirve la copia cacheada al instante (rápido, funciona offline)
-  // pero siempre pide también una fresca en segundo plano y actualiza la caché para la
-  // próxima vez. Esto por sí solo ya mantiene el contenido al día sin subir CACHE_NAME —
-  // pero en silencio, sin avisar a quien ya tenía la app abierta hasta que la cierre y la
-  // abra de cero. Para que salga el aviso de "versión nueva" (ver arriba) hay que subir
-  // CACHE_NAME.
+  // Stale-while-revalidate: sirve la copia cacheada al instante y actualiza la caché en
+  // segundo plano (en silencio: el aviso de versión nueva depende de CACHE_NAME).
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(event.request).then((cached) => {
         const network = fetch(event.request.url, { cache: 'reload' })
           .then(async (response) => {
-            // Solo se cachea una respuesta buena: sin esto, un 500/404 pasajero justo en
-            // esta revalidación de fondo (un hipo de deploy, por ejemplo) se guardaría como
-            // si fuera contenido válido y se serviría así hasta la siguiente revalidación
-            // que funcionara.
+            // Solo respuestas buenas: un 500/404 pasajero no debe quedarse cacheado.
             if (response.ok) await cache.put(event.request, response.clone());
             return response;
           })
