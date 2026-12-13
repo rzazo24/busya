@@ -76,7 +76,7 @@ La URL siempre refleja la parada que se está viendo (`?stop=72&network=emt`), a
 puede compartir o guardar como marcador y abrirla directamente en esa parada. Un enlace con
 `?stop=` manda por delante de la última parada consultada en ese navegador.
 
-El botón de compartir junto al ♡ (icono de 3 nodos conectados) abre el diálogo nativo para
+El botón de compartir junto al ♡ (icono de caja con flecha hacia arriba) abre el diálogo nativo para
 compartir (WhatsApp, Mensajes…) en los navegadores con Web Share API; en el resto, copia el
 enlace al portapapeles y lo confirma un
 momento en el propio botón.
@@ -189,7 +189,8 @@ busya/
 │   ├── pwa.js                # Registro del service worker y aviso de versión nueva
 │   └── analytics.js          # Cola de Vercel Web Analytics (fuera de línea por la CSP)
 ├── scripts/
-│   └── smoke-test.mjs        # npm test — smoke test de extremo a extremo con Playwright
+│   ├── smoke-test.mjs        # npm test — smoke test de extremo a extremo con Playwright
+│   └── generate-icons.mjs    # Regenera favicon.svg e icons/ desde un mismo dibujo
 ├── icons/                    # Iconos de la PWA (192/512/512-maskable/apple-touch-icon)
 ├── index.html
 ├── favicon.svg

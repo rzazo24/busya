@@ -7,25 +7,27 @@ import { isFavoriteLine, moveFavorite, removeFavorite, updateFavoriteName } from
 
 // --- Iconos (SVG de trazo con currentColor, para heredar el color de cada botón) ---
 
+// Todos con el mismo trazo (1.8, extremos redondeados) para que se vean de la misma familia.
 export const ICON_HEART =
-  '<svg viewBox="0 0 24 24" fill="none" class="icon-heart" aria-hidden="true"><path d="M12 20.2s-7.5-4.5-9.8-9.1C.6 7.9 2 4.3 5.4 3.4c2.1-.6 4.3.3 5.6 2.1a1 1 0 0 0 1.6 0c1.3-1.8 3.5-2.7 5.6-2.1 3.4.9 4.8 4.5 3.2 7.7-2.3 4.6-9.8 9.1-9.8 9.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" class="icon-heart" aria-hidden="true"><path d="M12 20s-7.4-4.5-9.3-9.2C1.4 7.6 3.4 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.4 1.8-2.2 3.3-3.4 5.4-3.4 3.2 0 5.2 3.1 3.9 6.3C19.4 15.5 12 20 12 20z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 // Solo el glifo, ampliado: el círculo ya lo dibuja el propio .help-btn.
 export const ICON_HELP =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g transform="translate(12 12) scale(1.35) translate(-12 -12)"><path d="M9.4 9.6c0-1.9 1.6-3.3 2.7-3.3 2 0 3.4 1.4 3.4 3.1 0 1.3-.7 2.1-1.8 2.8-.9.6-1.3 1-1.3 2v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.1" cy="16.9" r="1.05" fill="currentColor"/></g></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g transform="translate(12 12) scale(1.35) translate(-12 -12)"><path d="M9.2 9.4a2.9 2.9 0 0 1 5.8.4c0 1.8-1.6 2.3-2.4 3-.6.4-.7.9-.7 1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.9" cy="17.4" r="1.15" fill="currentColor"/></g></svg>';
 export const ICON_INFO =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g transform="translate(12 12) scale(1.35) translate(-12 -12)"><circle cx="12" cy="7.8" r="1.05" fill="currentColor"/><path d="M12 11v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></g></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g transform="translate(12 12) scale(1.35) translate(-12 -12)"><circle cx="12" cy="7.6" r="1.15" fill="currentColor"/><path d="M12 11v5.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></g></svg>';
 export const ICON_CLOSE =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 export const ICON_REFRESH =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12a7.4 7.4 0 0 1 12.6-5.3M19.4 12a7.4 7.4 0 0 1-12.6 5.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M17.2 3.9v3.4h-3.4M6.8 20.1v-3.4h3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.2 3.8v3.9h-3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const ICON_LOCATION =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-6.5-7-11.8C5 5.2 8.1 2.5 12 2.5s7 2.7 7 6.7C19 14.5 12 21 12 21z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.5" stroke="currentColor" stroke-width="1.6"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-6.8-6.3-6.8-11.6C5.2 5.6 8.2 3 12 3s6.8 2.6 6.8 6.4C18.8 14.7 12 21 12 21z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.4" r="2.4" stroke="currentColor" stroke-width="1.8"/></svg>';
 export const ICON_ARROW_UP =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M6 10.5 12 5l6 5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export const ICON_ARROW_DOWN =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M6 13.5 12 19l6-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Caja con flecha hacia arriba: el gesto de compartir que se reconoce en iPhone y en Android.
 export const ICON_SHARE =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="18" cy="6" r="2.3" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12" r="2.3" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18" r="2.3" stroke="currentColor" stroke-width="1.6"/><path d="M8 10.8 16 6.9M8 13.2l8 3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 14.5V3.5M8 7.3l4-3.8 4 3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 10.5H7a1.8 1.8 0 0 0-1.8 1.8v6.4A1.8 1.8 0 0 0 7 20.5h10a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8h-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Los botones de icono llegan vacíos en el HTML; se rellenan una sola vez aquí.
 export function injectStaticIcons() {
