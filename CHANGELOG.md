@@ -6,6 +6,15 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.6] - 2026-12-13
+
+### Cambiado
+
+- La sugerencia del cronómetro de Interurbano solo tiene en cuenta las mediciones de los
+  últimos 7 días: el desfase de CRTM cambia bastante con el tiempo y las mediciones antiguas
+  dejaban una sugerencia desfasada. Las mediciones guardadas antes de esta versión no llevan
+  fecha y se descartan. ([8285b77])
+
 ## [1.9.5] - 2026-12-13
 
 ### Corregido
@@ -435,6 +444,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[8285b77]: https://github.com/rzazo24/busya/commit/8285b770991675563019556fdb035f32edfe0429
 [26d37b8]: https://github.com/rzazo24/busya/commit/26d37b856023c547611da3740fb14d3f2819552c
 [e1c18a3]: https://github.com/rzazo24/busya/commit/e1c18a3d073792838caf5c77bf95947fac8246a4
 [4a95e5a]: https://github.com/rzazo24/busya/commit/4a95e5a5773de66628f852cca22a7e28179040a9
