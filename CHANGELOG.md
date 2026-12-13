@@ -6,6 +6,18 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.4] - 2026-12-13
+
+### Corregido
+
+- Segundo intento para la app instalada en iPhone: los paneles usan la altura real de la
+  pantalla (`100lvh`) en vez de `100dvh`, que en ese modo se queda corta. ([e1c18a3])
+
+### Añadido
+
+- Temporal: en la app instalada, el panel de Ayuda muestra al final unas medidas de pantalla
+  para depurar este problema. Se quitará en cuanto quede resuelto. ([e1c18a3])
+
 ## [1.9.3] - 2026-12-13
 
 ### Corregido
@@ -412,6 +424,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[e1c18a3]: https://github.com/rzazo24/busya/commit/e1c18a3d073792838caf5c77bf95947fac8246a4
 [4a95e5a]: https://github.com/rzazo24/busya/commit/4a95e5a5773de66628f852cca22a7e28179040a9
 [3cadda5]: https://github.com/rzazo24/busya/commit/3cadda5536a605469f790660df49569c5ef55408
 [95d0d4a]: https://github.com/rzazo24/busya/commit/95d0d4a647c9e8c44ee140796398ca69eb9947c6
