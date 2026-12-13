@@ -148,9 +148,10 @@ body {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  /* max() con env(safe-area-inset-top): en un navegador normal no cambia nada (el inset
-     vale 0), pero en la PWA instalada evita que el notch/isla dinámica tape el título. */
-  padding: max(22px, env(safe-area-inset-top)) 24px 22px;
+  /* La zona segura se SUMA al relleno: en la PWA instalada la barra de estado ocupa esos
+     47 pt, y con max() el contenido quedaba pegado a su borde, sin margen (abajo sí tenía
+     22 px). En un navegador normal el inset vale 0 y no cambia nada. */
+  padding: calc(env(safe-area-inset-top) + 22px) 24px 22px;
   background: rgba(var(--bg-rgb), 0.92);
   border-bottom: 1px solid var(--grid);
 }
@@ -1361,7 +1362,7 @@ html[data-motion="off"] .loading-dots__dot {
 
 @media (max-width: 480px) {
   .topbar {
-    padding: max(16px, env(safe-area-inset-top)) 16px 16px;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px 16px;
   }
   .brand h1 {
     font-size: 16px;
