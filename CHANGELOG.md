@@ -6,6 +6,17 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.8] - 2026-12-13
+
+### Cambiado
+
+- Nuevo icono de la app: un autobús de frente, que se reconoce mejor que el vagón anterior.
+  En iPhone, la app ya instalada conserva el icono viejo hasta quitarla y volver a añadirla
+  a la pantalla de inicio. ([d13f1c6])
+- Iconos de la interfaz redibujados con el mismo grosor de trazo: compartir es ahora la caja
+  con flecha, refrescar lleva una sola flecha, y el corazón, la ⓘ y la ? se ven más nítidos.
+  ([d13f1c6])
+
 ## [1.9.7] - 2026-12-13
 
 ### Corregido
@@ -451,6 +462,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[d13f1c6]: https://github.com/rzazo24/busya/commit/d13f1c604412963e62b0ac456e70e7361281098f
 [3b4707d]: https://github.com/rzazo24/busya/commit/3b4707d81a763d217700e0c8f8eefddfab368586
 [8285b77]: https://github.com/rzazo24/busya/commit/8285b770991675563019556fdb035f32edfe0429
 [26d37b8]: https://github.com/rzazo24/busya/commit/26d37b856023c547611da3740fb14d3f2819552c
