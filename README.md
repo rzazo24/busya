@@ -150,8 +150,9 @@ Los tiempos de Interurbano son una predicción de CRTM, no una medición directa
 pueden adelantarse un poco a la llegada real (la información tarda en llegar de cada empresa a
 CRTM y de ahí a la app). El panel de ayuda tiene un selector (0 a +5 min en tramos de 30 s,
 guardado en `localStorage`, apagado por defecto) para sumar un margen fijo a los tiempos de
-Interurbano; no afecta a EMT, que da su propio tiempo en directo. Se aplica en `normalizeCrtm`
-(`js/app.js`), así que cubre tanto la vista principal como la vista previa de cada favorito.
+Interurbano; no afecta a EMT, que da su propio tiempo en directo. Solo cambia lo que se
+muestra (`displayEta` en `js/app.js`), tanto en la vista principal como en la vista previa de
+cada favorito; el cronómetro siempre mide contra la predicción original de CRTM.
 
 También puedes tocar el tiempo de una llegada de Interurbano para cronometrarla: la app guarda
 la hora exacta que predijo CRTM y, cuando confirmas "Ya llegó", calcula el desfase real. Con 3
@@ -180,7 +181,12 @@ busya/
 ├── css/
 │   └── style.css
 ├── js/
-│   └── app.js                # Selector de red, búsqueda, refresco de 30s, favoritos, PWA
+│   ├── app.js                # Entrada (<script type="module">): estado, búsqueda, refresco, cronómetro CRTM
+│   ├── api.js                # Peticiones a /api/* y normalización, sin DOM
+│   ├── favorites.js          # Paradas y líneas favoritas en localStorage, importar/exportar
+│   ├── ui.js                 # Iconos, formato, overlays, tema/animaciones, pintado de listas
+│   ├── pwa.js                # Registro del service worker y aviso de versión nueva
+│   └── analytics.js          # Cola de Vercel Web Analytics (fuera de línea por la CSP)
 ├── scripts/
 │   └── smoke-test.mjs        # npm test — smoke test de extremo a extremo con Playwright
 ├── icons/                    # Iconos de la PWA (192/512/512-maskable/apple-touch-icon)
@@ -190,7 +196,7 @@ busya/
 ├── sw.js                     # Service worker: cachea el shell estático, nunca los tiempos de paso
 ├── screenshot.png
 ├── .env.example
-├── vercel.json
+├── vercel.json               # maxDuration de las funciones y cabeceras de seguridad (CSP)
 ├── LICENSE
 ├── CHANGELOG.md
 ├── package.json

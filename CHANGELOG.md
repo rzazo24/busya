@@ -6,6 +6,39 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.9.0] - 2026-12-13
+
+### Añadido
+
+- Con la pestaña o la app en segundo plano ya no se refrescan los tiempos; al volver se
+  actualizan enseguida si han pasado más de 30 s. ([bf21ce5])
+- Si el refresco falla varias veces seguidas, espera cada vez más (30 s → 1 min → 2 min) en vez
+  de insistir cada 30 s; vuelve a 30 s en cuanto funciona. ([bf21ce5])
+- Cabeceras de seguridad en todas las respuestas: Content-Security-Policy,
+  `X-Content-Type-Options: nosniff` y `Referrer-Policy`. ([6e98bc3])
+
+### Corregido
+
+- El cronómetro de Interurbano medía contra el tiempo ya ajustado, así que con un ajuste puesto
+  la sugerencia salía mal (p. ej. con +2 min y un retraso real de 1 min, sugería quitar el
+  ajuste). Ahora mide contra la predicción original de CRTM y el ajuste solo cambia lo que se
+  muestra. Las confirmaciones guardadas antes de esta versión con un ajuste activo arrastran
+  ese error. ([53a38a6])
+- Si EMT no responde, la app ya no se queda esperando hasta el límite de la plataforma: a los
+  5 s avisa de que EMT está tardando demasiado. ([0ff247d])
+- Buscar otra parada (o cambiar de red) cancela la petición anterior en vez de dejarla en vuelo.
+  ([bf21ce5])
+- Las líneas sin estimación se ordenan siempre al final de la lista. ([4834a21])
+- El anillo de foco del teclado usa `:focus-visible`; al abrir un panel el foco va al propio
+  panel en vez de al ✕, para que un toque no pinte el anillo. ([6e98bc3])
+
+### Cambiado
+
+- Los tiempos de EMT llegan ya normalizados desde el servidor, con el mismo formato que los de
+  CRTM. ([4834a21])
+- `js/app.js` se divide en módulos ES nativos (`api.js`, `favorites.js`, `ui.js`, `pwa.js`),
+  sin paso de build. ([3f5041e])
+
 ## [1.8.0] - 2026-10-08
 
 ### Añadido
@@ -355,6 +388,12 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[4834a21]: https://github.com/rzazo24/busya/commit/4834a217de8db85029538a3c08dfd387b7627da4
+[0ff247d]: https://github.com/rzazo24/busya/commit/0ff247dbf027d0ab3ddd3ced62e16e28cd848f94
+[bf21ce5]: https://github.com/rzazo24/busya/commit/bf21ce5d4a37dcd9a6f458ade46bcdf3a73f0694
+[53a38a6]: https://github.com/rzazo24/busya/commit/53a38a601bf932f04cdbf458ec528eccb6192871
+[3f5041e]: https://github.com/rzazo24/busya/commit/3f5041e5e581f23f43932405fa77c334b03d9831
+[6e98bc3]: https://github.com/rzazo24/busya/commit/6e98bc3822827e360d809b82af8ba0eaff5be03e
 [2bce0f2]: https://github.com/rzazo24/busya/commit/2bce0f2719e6d47330b05fbdd55a505ef898ab87
 [115da70]: https://github.com/rzazo24/busya/commit/115da7019b710cdb55690af3f93f9da588dbd3d5
 [a0ecfcc]: https://github.com/rzazo24/busya/commit/a0ecfccee03b8b2c3fa8acbcec61502bd1d451df
