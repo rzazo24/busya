@@ -595,7 +595,12 @@ main {
 
 .help-overlay {
   position: fixed;
-  inset: 0;
+  /* Altura explícita en vez de inset: 0. En la app instalada en iOS (barra de estado
+     translúcida), un fixed con inset: 0 se queda más corto que la pantalla y el panel
+     aparece descentrado hacia arriba, con un hueco grande debajo. */
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 1000;
   align-items: center;
   justify-content: center;
