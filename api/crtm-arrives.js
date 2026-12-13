@@ -92,7 +92,6 @@ export default async function handler(req, res) {
 
     res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=40');
     return res.status(200).json({
-      code: '00',
       stopName: stopTimes.stop?.name ?? null,
       arrivals,
     });

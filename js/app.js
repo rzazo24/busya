@@ -182,7 +182,7 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()
 // BusYa). No hay forma fiable de saber cuánto exactamente ni si es constante, así que en vez
 // de adivinar un ajuste fijo se deja en manos de quien usa la app, apagado por defecto — igual
 // que el tema y las animaciones, nadie ve cambiar nada si no toca el selector. Se aplica solo
-// a CRTM (ver normalizeCrtm), nunca a EMT, que da su propio tiempo en directo sin este retraso.
+// a CRTM (ver normalizeArrivals), nunca a EMT, que da su propio tiempo en directo sin este retraso.
 function getCrtmDelayBufferSeconds() {
   const stored = Number(localStorage.getItem(CRTM_BUFFER_KEY));
   return Number.isFinite(stored) && stored >= 0 ? stored : 0;
@@ -1167,24 +1167,13 @@ async function loadFavoriteCardPreview(stopId, network, previewEl) {
 
     if (!res.ok) throw new Error(payload.error || `Error ${res.status}`);
 
-    if (payload.code && payload.code !== '00') {
-      // Mismo caso que en fetchArrivals: "No estimations found" es una parada real sin
-      // tiempos ahora mismo, no un fallo.
-      const description = network === 'emt' ? emtDescriptionText(payload.description) : payload.description;
-      if (network === 'emt' && /no estimations found/i.test(description || '')) {
-        renderFavoriteCardPreviewEmpty(previewEl);
-        return;
-      }
-      throw new Error(description || 'Error');
-    }
-
-    const normalized = network === 'crtm' ? normalizeCrtm(payload) : normalizeEmt(payload);
+    const normalized = normalizeArrivals(payload, network);
     if (normalized.arrivals.length === 0) {
       renderFavoriteCardPreviewEmpty(previewEl);
       return;
     }
 
-    const soonest = [...normalized.arrivals].sort((a, b) => a.estimateArrive - b.estimateArrive).slice(0, 2);
+    const soonest = [...normalized.arrivals].sort(compareByEta).slice(0, 2);
     renderFavoriteCardPreviewItems(previewEl, soonest, network);
   } catch {
     // Best-effort: si falla, se avisa discretamente en el propio hueco de la vista previa en
@@ -1213,8 +1202,8 @@ function renderFavoriteCardPreviewItems(previewEl, arrivals, network) {
     line.textContent = arrival.line;
 
     const eta = document.createElement('span');
-    eta.className = `favorite-card__preview-eta ${etaClass(arrival.estimateArrive, network)}`;
-    eta.textContent = formatEta(arrival.estimateArrive, network);
+    eta.className = `favorite-card__preview-eta ${etaClass(arrival.estimateArrive)}`;
+    eta.textContent = formatEta(arrival.estimateArrive);
 
     item.append(line, eta);
     previewEl.appendChild(item);
@@ -1257,40 +1246,20 @@ async function fetchArrivals(stopId, network, isExplicitSearch = false) {
       throw new Error(payload.error || `Error ${res.status}`);
     }
 
-    if (payload.code && payload.code !== '00') {
-      // Confirmado en producción con la parada 3351: EMT usa un code de error con
-      // description "No estimations found" para una parada real que simplemente no tiene
-      // tiempos ahora mismo — no para una parada inválida. Otras apps de EMT lo tratan como
-      // un estado normal (sin buses ahora), no como fallo, así que aquí también.
-      const description = network === 'emt' ? emtDescriptionText(payload.description) : payload.description;
-      if (network === 'emt' && /no estimations found/i.test(description || '')) {
-        renderArrivals({ stopName: null, arrivals: [] }, network);
+    // EMT (código 80) usa la misma respuesta para una parada inexistente y para una real sin
+    // tiempo real ahora mismo. Si /api/emt-stop-detail la conoce, se muestra su horario por
+    // línea en vez de un error.
+    if (payload.realtimeUnavailable) {
+      await ensureStopSchedule(stopId);
+      if (!isCurrentRequest(stopId, network)) return;
+      if (stopScheduleStopId === stopId && stopSchedule?.size > 0) {
+        renderArrivals({ stopName: null, arrivals: scheduleOnlyArrivals() }, network);
         return;
       }
-
-      // Confirmado en producción con la parada 51159 (Abtao-Av.del Mediterráneo, línea 145):
-      // EMT usa el mismo code ("80", "Parada no disponible actualmente o inexistente") tanto
-      // para una parada que de verdad no existe como para una real que solo está desactivada
-      // para tiempo real ahora mismo — /detail/ sí la conoce (nombre, líneas, horario) aunque
-      // /arrives/ no. Antes de darlo por error duro, se comprueba eso: si /detail/ tiene datos
-      // de esta parada, se muestra el horario/frecuencia de cada línea (mismo mecanismo que ya
-      // usa formatScheduleFallback para líneas nocturnas sin GPS) en vez de un error; si /detail/
-      // tampoco tiene nada, es que la parada de verdad no existe y sí toca el error de abajo.
-      if (network === 'emt') {
-        await ensureStopSchedule(stopId);
-        if (!isCurrentRequest(stopId, network)) return;
-        if (stopScheduleStopId === stopId && stopSchedule?.size > 0) {
-          renderArrivals({ stopName: null, arrivals: scheduleOnlyArrivals() }, network);
-          return;
-        }
-      }
-
-      throw new Error(description || `La API de ${NETWORK_LABELS[network]} devolvió un error`);
+      throw new Error('Parada no disponible actualmente o inexistente');
     }
 
-    const normalized = network === 'crtm' ? normalizeCrtm(payload) : normalizeEmt(payload);
-
-    renderArrivals(normalized, network);
+    renderArrivals(normalizeArrivals(payload, network), network);
   } catch (err) {
     if (!isCurrentRequest(stopId, network)) return;
     console.error(`Petición de la parada ${stopId} falló:`, err.message);
@@ -1331,48 +1300,29 @@ function showOfflineNotice() {
   lastUpdatedEl.classList.add('last-updated--offline');
 }
 
-// La API de EMT no es consistente en el formato de "description": a veces es un string
-// plano ("No estimations found (lapsed: ...)"), pero para una parada que no existe/está
-// deshabilitada (code "80", confirmado en vivo con stopId "07289") es un array de objetos
-// localizados, [{ES:"..."},{EN:"..."}] — sin esto, un new Error(payload.description) sobre
-// ese array acababa mostrando el literal "[object Object],[object Object]" en pantalla en
-// vez de un mensaje legible.
-function emtDescriptionText(description) {
-  if (typeof description === 'string') return description;
-  if (Array.isArray(description)) {
-    const es = description.find((d) => d && typeof d === 'object' && 'ES' in d);
-    if (es) return es.ES;
-    const first = description.find((d) => d && typeof d === 'object');
-    if (first) return Object.values(first)[0];
-  }
-  return null;
-}
-
-// Ambas redes se reducen a la misma forma { stopName, arrivals: [{line, destination,
-// estimateArrive, DistanceBus?}] } para que el resto del pintado no tenga que saber de
-// dónde vino cada dato.
-function normalizeEmt(payload) {
-  // Con code:'00' (éxito) EMT puede devolver "data" vacío para una parada real que
-  // simplemente no tiene tiempos reales ni programados ahora mismo (confirmado: otras apps
-  // muestran esto como un estado normal, no como "parada no encontrada"). Antes esto se
-  // trataba como error duro por no distinguir "sin datos ahora" de "parada inválida" —
-  // lo segundo ya lo cubre el chequeo de payload.code en fetchArrivals antes de llegar aquí.
-  const stopData = payload.data?.[0];
-  const stopInfo = stopData?.StopInfo?.[0];
-  return { stopName: stopInfo?.stopName || null, arrivals: stopData?.Arrive ?? [] };
-}
-
-function normalizeCrtm(payload) {
-  // Ajuste de CRTM (ver arriba): se suma aquí, en el único sitio por el que pasan todas las
-  // llegadas de CRTM (vista principal y vista previa de favoritos), en vez de en cada sitio
-  // que las pinta. No toca las que ya no tienen estimación fiable (estimateArrive: null).
+// Las dos APIs ya devuelven la misma forma { stopName, arrivals: [{ line, destination,
+// estimateArrive, distanceMeters? }] } desde el servidor. Lo único que se aplica aquí es el
+// ajuste de CRTM, en el único sitio por el que pasan todas sus llegadas.
+function normalizeArrivals(payload, network) {
+  const arrivals = Array.isArray(payload.arrivals) ? payload.arrivals : [];
+  if (network !== 'crtm') return { stopName: payload.stopName || null, arrivals };
   const bufferSeconds = getCrtmDelayBufferSeconds();
-  const arrivals = (payload.arrivals ?? []).map((arrival) =>
-    Number.isFinite(arrival.estimateArrive)
-      ? { ...arrival, estimateArrive: arrival.estimateArrive + bufferSeconds }
-      : arrival
-  );
-  return { stopName: payload.stopName || null, arrivals };
+  return {
+    stopName: payload.stopName || null,
+    arrivals: arrivals.map((arrival) =>
+      Number.isFinite(arrival.estimateArrive)
+        ? { ...arrival, estimateArrive: arrival.estimateArrive + bufferSeconds }
+        : arrival
+    ),
+  };
+}
+
+// Orden cronológico con las llegadas sin estimación (null) siempre al final.
+function compareByEta(a, b) {
+  const aOk = Number.isFinite(a.estimateArrive);
+  const bOk = Number.isFinite(b.estimateArrive);
+  if (aOk && bOk) return a.estimateArrive - b.estimateArrive;
+  return aOk ? -1 : bOk ? 1 : 0;
 }
 
 function renderArrivals(normalized, network) {
@@ -1415,7 +1365,7 @@ function renderArrivals(normalized, network) {
 
 // Cuántas llegadas de una misma línea favorita suben al principio de la lista. Sin este
 // límite, una línea favorita con muchos pasos programados (p.ej. en CRTM, donde una parada
-// puede servir los dos sentidos de una línea — ver normalizeCrtm) podía tapar con una
+// puede servir los dos sentidos de una línea — ver normalizeArrivals) podía tapar con una
 // llegada lejana el próximo bus real de otra línea, que quedaba escondido más abajo.
 const FAVORITE_LINE_PROMOTE_LIMIT = 3;
 
@@ -1428,7 +1378,7 @@ function renderArrivalsList(arrivals, network) {
     li.textContent = 'No hay buses en camino ahora mismo.';
     arrivalsListEl.appendChild(li);
   } else {
-    const byEta = [...arrivals].sort((a, b) => a.estimateArrive - b.estimateArrive);
+    const byEta = [...arrivals].sort(compareByEta);
 
     // Solo las FAVORITE_LINE_PROMOTE_LIMIT llegadas más próximas de cada línea favorita
     // suben al principio; el resto (incluidas llegadas posteriores de esa misma línea) se
@@ -1457,7 +1407,7 @@ function renderArrivalsList(arrivals, network) {
     const nearestByLine = new Map(); // línea -> su llegada con menor estimateArrive
     if (network === 'crtm') {
       for (const arrival of arrivals) {
-        if (!hasReliableEta(arrival.estimateArrive, network)) continue;
+        if (!hasReliableEta(arrival.estimateArrive)) continue;
         const key = String(arrival.line);
         const current = nearestByLine.get(key);
         if (!current || arrival.estimateArrive < current.estimateArrive) nearestByLine.set(key, arrival);
@@ -1502,8 +1452,8 @@ function renderArrivalItem(arrival, network, isNearestOfLine) {
   // construye a partir de llegadas con hasReliableEta.
   const isTimeable = network === 'crtm' && isNearestOfLine;
   const eta = document.createElement(isTimeable ? 'button' : 'span');
-  eta.className = `arrival-item__eta ${etaClass(arrival.estimateArrive, network)}`;
-  eta.textContent = formatEta(arrival.estimateArrive, network);
+  eta.className = `arrival-item__eta ${etaClass(arrival.estimateArrive)}`;
+  eta.textContent = formatEta(arrival.estimateArrive);
   if (isTimeable) {
     eta.type = 'button';
     eta.classList.add('arrival-item__eta--timeable');
@@ -1513,41 +1463,35 @@ function renderArrivalItem(arrival, network, isNearestOfLine) {
 
   const distance = document.createElement('span');
   distance.className = 'arrival-item__distance';
-  // CRTM no muestra distancia: solo se podía aproximar en línea recta a partir de la posición
-  // en vivo de "algún" vehículo de esa línea+sentido, sin forma fiable de saber si era el que
-  // realmente iba a pasar por esta parada — tras varios intentos de arreglarlo (repetía la
-  // misma distancia entre llegadas, o mostraba valores físicamente imposibles), es un dato que
-  // sale mal la mayoría de las veces y es mejor no mostrar nada que mostrar algo erróneo.
-  if (network === 'emt') {
-    if (hasReliableEta(arrival.estimateArrive, network)) {
-      // Sin ETA fiable no hay posición real del bus; DistanceBus no es un dato útil en ese caso.
-      distance.textContent = formatDistance(arrival.DistanceBus);
-    } else {
-      distance.textContent = formatScheduleFallback(arrival.line);
-    }
+  // Solo EMT da distancia (CRTM no tiene forma fiable de saberla). Sin estimación fiable se
+  // muestra en su lugar el horario/frecuencia de la línea, si se conoce (solo EMT).
+  if (arrival.distanceMeters != null) {
+    distance.textContent = formatDistance(arrival.distanceMeters);
+  } else if (!hasReliableEta(arrival.estimateArrive)) {
+    distance.textContent = formatScheduleFallback(arrival.line);
   }
 
   li.append(line, destination, eta, distance);
   return li;
 }
 
-// Fila por línea a partir solo del horario de ensureStopSchedule, sin ningún dato de tiempo
-// real (ver el caso "parada 80" de fetchArrivals) — sin estimateArrive/DistanceBus, así que
-// hasReliableEta() ya los trata como "sin estimación" y renderArrivalItem cae solo en
-// formatScheduleFallback para la distancia, el mismo mecanismo que ya usan las líneas
-// nocturnas sin GPS, sin necesitar un camino de pintado aparte.
+// Fila por línea a partir solo del horario (caso del código 80 en fetchArrivals): sin
+// estimación, así que renderArrivalItem muestra formatScheduleFallback como cualquier otra
+// línea sin tiempo real fiable.
 function scheduleOnlyArrivals() {
   if (!stopSchedule) return [];
   return [...stopSchedule.values()].map((info) => ({
     line: info.label ?? info.line,
     destination: info.direction === 'A' ? info.headerA : info.headerB,
+    estimateArrive: null,
+    distanceMeters: null,
   }));
 }
 
 // Cuando no hay tiempo real fiable, cae al horario/frecuencia de la línea (si ya se cargó
 // para esta parada vía ensureStopSchedule) en vez de dejar el hueco vacío.
 function formatScheduleFallback(line) {
-  if (stopScheduleStopId !== currentStopId || !stopSchedule) return '';
+  if (currentNetwork !== 'emt' || stopScheduleStopId !== currentStopId || !stopSchedule) return '';
 
   const info = stopSchedule.get(String(line));
   if (!info?.startTime || !info?.stopTime) return '';
@@ -1591,22 +1535,10 @@ function isServiceActive(nowMin, startMin, stopMin) {
   return nowMin >= startMin || nowMin <= stopMin;
 }
 
-// EMT documenta 999999 como "sin estimación" (>45min en líneas normales, >90min en nocturnas),
-// pero en la práctica las líneas nocturnas (N-) a veces devuelven valores absurdos en vez de ese
-// sentinel cuando no hay GPS en tiempo real (p.ej. "14815 min" en vez de 999999). Cualquier
-// estimación por encima de 90 min es igual de poco fiable, la trituremos o no como sentinel exacto.
-// CRTM no tiene nada parecido: su estimateArrive siempre es una hora de paso real, calculada
-// aquí mismo a partir de un timestamp — puede ser legítimamente de varias horas (p.ej. el
-// primer bus de la mañana consultado de madrugada), así que este límite no se le aplica.
-const MAX_RELIABLE_ETA_SECONDS = 90 * 60;
-
-function hasReliableEta(seconds, network) {
-  // Number.isFinite en vez de typeof === 'number': typeof NaN también es 'number', y NaN
-  // se cuela aquí si algún día `seconds` viniera de un cálculo con una fecha inválida (ver
-  // fetchArrivals de api/crtm-arrives.js) en vez de null/undefined.
-  if (!Number.isFinite(seconds)) return false;
-  if (network === 'crtm') return true;
-  return seconds <= MAX_RELIABLE_ETA_SECONDS;
+// El servidor ya deja en null cualquier estimación poco fiable (p. ej. el 999999 de EMT), así
+// que aquí basta con comprobar que sea un número de verdad: typeof NaN también es 'number'.
+function hasReliableEta(seconds) {
+  return Number.isFinite(seconds);
 }
 
 // A partir de aquí, la cuenta atrás en minutos es menos útil que saber directamente a qué
@@ -1614,8 +1546,8 @@ function hasReliableEta(seconds, network) {
 // sin volver a abrir la app.
 const CLOCK_TIME_THRESHOLD_SECONDS = 45 * 60;
 
-function formatEta(seconds, network) {
-  if (!hasReliableEta(seconds, network)) return 'Sin estimación';
+function formatEta(seconds) {
+  if (!hasReliableEta(seconds)) return 'Sin estimación';
   if (seconds < 60) return 'Llegando';
   // Se trunca hacia abajo, no se redondea: como una cuenta atrás real, solo baja de "2 min" a
   // "1 min" cuando ya ha pasado el minuto completo — redondear hacía que BusYa mostrara un
@@ -1625,8 +1557,8 @@ function formatEta(seconds, network) {
   return arrivalTime.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
-function etaClass(seconds, network) {
-  if (!hasReliableEta(seconds, network)) return 'eta-unknown';
+function etaClass(seconds) {
+  if (!hasReliableEta(seconds)) return 'eta-unknown';
   if (seconds < 60) return 'eta-now';
   if (seconds < 300) return 'eta-soon';
   return '';
