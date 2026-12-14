@@ -309,6 +309,15 @@ export function initDisplayPreferences({ themeSelect, motionSelect }) {
 // los dos sentidos de una línea favorita podía tapar el próximo bus de otra línea.
 const FAVORITE_LINE_PROMOTE_LIMIT = 3;
 
+// Una lista vacía de EMT es fiable. La de CRTM no siempre: a veces deja de dar tiempos de
+// algunas paradas en plena hora de servicio (fallo suyo, visto en vivo), así que no se
+// afirma que no haya buses.
+const EMPTY_ARRIVALS_TEXT = {
+  emt: 'No hay buses en camino ahora mismo.',
+  crtm: 'CRTM no da tiempos para esta parada ahora mismo. Si es hora de servicio, puede ser un fallo de CRTM.',
+};
+const EMPTY_PREVIEW_TEXT = { emt: 'Sin buses ahora.', crtm: 'CRTM no da tiempos ahora.' };
+
 // ctx: { displayEta(arrival), scheduleText(line), onToggleLine(line), onTime(arrival) }
 export function renderArrivalsList(listEl, arrivals, network, ctx) {
   listEl.innerHTML = '';
@@ -316,7 +325,7 @@ export function renderArrivalsList(listEl, arrivals, network, ctx) {
   if (arrivals.length === 0) {
     const li = document.createElement('li');
     li.className = 'arrivals-list__empty';
-    li.textContent = 'No hay buses en camino ahora mismo.';
+    li.textContent = EMPTY_ARRIVALS_TEXT[network] ?? EMPTY_ARRIVALS_TEXT.emt;
     listEl.appendChild(li);
     return;
   }
@@ -469,6 +478,11 @@ export function renderApiStatusResults(listEl, results) {
       listEl.appendChild(renderApiStatusRow(result.name, result.message || 'Error', 'api-status-row__value--error'));
       continue;
     }
+    if (result.empty) {
+      // Responde, pero sin datos donde siempre los hay: aviso, no verde.
+      listEl.appendChild(renderApiStatusRow(result.name, `${result.elapsedMs} ms · sin datos`, 'api-status-row__value--slow'));
+      continue;
+    }
     const valueClass = result.elapsedMs < 1000 ? 'api-status-row__value--ok' : 'api-status-row__value--slow';
     listEl.appendChild(renderApiStatusRow(result.name, `${result.elapsedMs} ms`, valueClass));
   }
@@ -597,7 +611,7 @@ export function renderFavoritePreview(previewEl, { state, items = [], network })
     return;
   }
   if (state === 'empty') {
-    previewEl.textContent = 'Sin buses ahora.';
+    previewEl.textContent = EMPTY_PREVIEW_TEXT[network] ?? EMPTY_PREVIEW_TEXT.emt;
     return;
   }
   if (state === 'error') {

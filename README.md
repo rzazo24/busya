@@ -127,7 +127,10 @@ otra parada distinta sin más contexto sería confuso, no útil.
 El botón ⓘ de la cabecera abre un panel que mide en directo cuánto tarda en responder cada
 API (EMT, Interurbano/CRTM y paradas cercanas) — útil para distinguir si un tiempo raro es
 cosa de la app o de la propia API en ese momento. Solo comprueba al abrir el panel o al pulsar
-"Comprobar de nuevo", nunca en segundo plano.
+"Comprobar de nuevo", nunca en segundo plano. CRTM a veces responde bien pero sin tiempos en
+plena hora de servicio (fallo suyo): por eso su comprobación usa Moncloa, que tiene buses a casi
+cualquier hora, y una respuesta vacía sale en naranja ("sin datos") en vez de en verde. Por lo
+mismo, una parada de Interurbano sin tiempos no dice "no hay buses", sino que CRTM no los da.
 
 ## Tema
 

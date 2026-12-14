@@ -86,15 +86,18 @@ export async function requestStopLocation(stopId, network) {
   return { latitude: payload.latitude, longitude: payload.longitude };
 }
 
-// Paradas reales usadas solo para medir latencia (las mismas que el smoke test).
+// Peticiones reales para medir latencia. `items` (opcional) saca la lista de la respuesta: si
+// viene vacía se avisa, porque son sitios que siempre tienen datos (Moncloa tiene buses a
+// casi cualquier hora; Plaza de Castilla, paradas cercanas). CRTM a veces responde bien pero
+// sin tiempos. EMT no lo lleva: su parada puede no tener buses de verdad.
 export const API_STATUS_CHECKS = [
   { name: 'EMT · tiempos de paso', url: '/api/emt-arrives?stopId=3351' },
-  { name: 'Interurbano (CRTM) · tiempos de paso', url: '/api/crtm-arrives?stopId=07288' },
-  { name: 'Paradas cercanas', url: '/api/nearby-stops?lat=40.4657&lon=-3.6892' },
+  { name: 'Interurbano (CRTM) · tiempos de paso', url: '/api/crtm-arrives?stopId=06002', items: (p) => p.arrivals },
+  { name: 'Paradas cercanas', url: '/api/nearby-stops?lat=40.4657&lon=-3.6892', items: (p) => p.stops },
 ];
 
-// Solo mide si la API responde (res.ok) y cuánto tarda, no si la parada tiene datos ahora.
-export async function measureApiLatency({ name, url }) {
+// Mide si la API responde y cuánto tarda; con `items`, también si trae datos.
+export async function measureApiLatency({ name, url, items }) {
   const start = performance.now();
   try {
     const res = await fetch(url);
@@ -103,7 +106,9 @@ export async function measureApiLatency({ name, url }) {
       const payload = await readJson(res);
       return { name, elapsedMs, ok: false, message: payload.error || `Error ${res.status}` };
     }
-    return { name, elapsedMs, ok: true };
+    if (!items) return { name, elapsedMs, ok: true };
+    const list = items(await readJson(res));
+    return { name, elapsedMs, ok: true, empty: !Array.isArray(list) || list.length === 0 };
   } catch (err) {
     return { name, elapsedMs: Math.round(performance.now() - start), ok: false, message: err.message };
   }

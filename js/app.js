@@ -548,7 +548,7 @@ async function loadFavoriteCardPreview(fav, network, previewEl) {
   try {
     const { arrivals } = await requestArrivals(fav.stopId, network);
     if (arrivals.length === 0) {
-      renderFavoritePreview(previewEl, { state: 'empty' });
+      renderFavoritePreview(previewEl, { state: 'empty', network });
       return;
     }
     const items = [...arrivals]

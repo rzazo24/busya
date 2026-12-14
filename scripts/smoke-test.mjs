@@ -124,7 +124,7 @@ try {
       if (count !== 1) throw new Error(`se esperaba 1 tarjeta de favorito, hay ${count}`);
 
       // La vista previa de tiempos dentro de la tarjeta debe salir de "Cargando…" a algo
-      // (llegadas reales, "Sin buses ahora" o un aviso de fallo) — no dejarse a medias.
+      // (llegadas reales, el aviso de lista vacía o uno de fallo) — no dejarse a medias.
       await page.waitForFunction(
         () => !document.querySelector('.favorite-card__preview').textContent.includes('Cargando'),
         { timeout: 20_000 }
