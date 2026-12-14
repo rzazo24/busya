@@ -6,6 +6,17 @@ Añadido/Corregido. A partir de la v1.0.0 cada versión corresponde a un commit 
 `package.json` (enlazado por su hash); antes de eso el proyecto no llevaba un número de
 versión con significado, así que la v0.1.0 agrupa por tema todo el desarrollo inicial.
 
+## [1.10.6] - 2026-12-14
+
+### Cambiado
+
+- Interurbano: cuando CRTM no da tiempos para una parada, la app ya no dice "No hay buses en
+  camino", sino que CRTM no da tiempos ahora mismo y que puede ser un fallo suyo. CRTM deja a
+  veces de dar tiempos de algunas paradas en plena hora de servicio. EMT no cambia. ([c58f269])
+- Panel de estado de las APIs: si CRTM o la búsqueda de paradas cercanas responden sin datos,
+  la fila sale en naranja ("sin datos") en vez de en verde. La comprobación de CRTM usa ahora
+  Moncloa, que tiene buses a casi cualquier hora. ([c58f269])
+
 ## [1.10.5] - 2026-12-13
 
 ### Corregido
@@ -507,6 +518,7 @@ resumido aquí por tema en vez de commit por commit.
   iOS/Android al enfocar el buscador, scroll de fondo bloqueado con un overlay abierto, salto
   del panel al refrescar.
 
+[c58f269]: https://github.com/rzazo24/busya/commit/c58f269147812f5fe636c893cbf29d408fc59aef
 [fe367db]: https://github.com/rzazo24/busya/commit/fe367db36536fa2fdcad2d56ae87ac60d462b148
 [dfa8540]: https://github.com/rzazo24/busya/commit/dfa85402b145cf9a5efa242b61021d76dfee2950
 [93c374d]: https://github.com/rzazo24/busya/commit/93c374d8412990bee2ccf80b15b097c572c8388c
